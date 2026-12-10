@@ -9,6 +9,19 @@ function entero(valor, porDefecto) {
   return Number.isFinite(n) && n >= 0 ? n : porDefecto;
 }
 
+// Claves nuevas de Supabase: el runtime las pone en SUPABASE_PUBLISHABLE_KEYS y
+// SUPABASE_SECRET_KEYS como un JSON por nombre de clave ({"default": "sb_..."}).
+function claveNueva(json) {
+  try {
+    const claves = JSON.parse(json || '{}');
+    if (!claves || typeof claves !== 'object') return '';
+    const valor = claves.default ?? Object.values(claves)[0];
+    return typeof valor === 'string' ? valor.trim() : '';
+  } catch {
+    return '';
+  }
+}
+
 // `obtener(nombre)` devuelve el valor de una variable (Deno.env.get en Supabase).
 export function leerConfig(obtener) {
   const v = (nombre, porDefecto) => {
@@ -19,9 +32,15 @@ export function leerConfig(obtener) {
     resendKey: v('RESEND_API_KEY', ''),
     resendBaseUrl: v('RESEND_BASE_URL', ''),
     webhookSecret: v('RESEND_WEBHOOK_SECRET', ''),
+    // Secreto compartido con pg_cron para llamar a correo-programador (también está en Vault).
+    programadorSecreto: v('CORREO_PROGRAMADOR_SECRETO', ''),
     supabaseUrl: v('SUPABASE_URL', ''),
-    supabaseAnonKey: v('SUPABASE_ANON_KEY', ''),
-    supabaseServiceKey: v('SUPABASE_SERVICE_ROLE_KEY', ''),
+    // Primero las claves nuevas (sb_publishable / sb_secret). Al desactivar las
+    // antiguas (anon y service_role), SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY
+    // pueden seguir definidas con un valor que ya no sirve: por eso solo se usan
+    // si no están las nuevas.
+    supabaseAnonKey: claveNueva(obtener('SUPABASE_PUBLISHABLE_KEYS')) || v('SUPABASE_ANON_KEY', ''),
+    supabaseServiceKey: claveNueva(obtener('SUPABASE_SECRET_KEYS')) || v('SUPABASE_SERVICE_ROLE_KEY', ''),
     // Solo entra quien tenga sesión en el sitio, sea superadmin y tenga uno de estos correos.
     admins: v('CORREO_ADMINS', 'motoradvertisingservice@gmail.com')
       .split(',')

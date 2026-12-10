@@ -29,3 +29,9 @@ verify_jwt = true
 # protege la firma (RESEND_WEBHOOK_SECRET); rechaza todo lo que no venga firmado.
 [functions.correo-webhook]
 verify_jwt = false
+
+# Envio de los correos programados: lo llama pg_cron (la base de datos, sin
+# sesion), asi que NO exige JWT. Lo protege el secreto compartido
+# CORREO_PROGRAMADOR_SECRETO (cabecera x-programador-secreto).
+[functions.correo-programador]
+verify_jwt = false

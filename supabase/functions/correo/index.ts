@@ -6,17 +6,21 @@
  * token de la sesión de Google del sitio:
  *
  *   GET  /correo/bandejas | /hilos | /hilo | /adjunto | /uso | /ajustes
+ *        /correo/programados | /programado
  *   POST /correo/hilo/estado | /enviar | /firma | /avisos
+ *        /correo/programado/cancelar | /programado/enviar
  *
  * Seguridad:
  *   - El gateway exige JWT válido (verify_jwt = true) y la función vuelve a
  *     comprobar la sesión, el correo (CORREO_ADMINS) y el rol superadmin.
+ *     Solo después lee las tablas del correo, con la clave de servicio: las
+ *     sesiones del sitio no tienen permisos sobre ellas.
  *   - RESEND_API_KEY vive SOLO en Supabase Secrets.
  *   - Sin cookies: el token viaja en Authorization, así que no hace falta CSRF.
  *   - Máximo 10 destinatarios por correo; no hay envíos masivos ni listas.
  *
  * Código: supabase/functions/_shared/correo/ (README.md en esta carpeta).
- * Deploy: npx supabase functions deploy correo --project-ref seeaexvmdvmlbbezuosm --use-api
+ * Deploy: npx supabase functions deploy correo --remote=seeaexvmdvmlbbezuosm --use-api
  */
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";

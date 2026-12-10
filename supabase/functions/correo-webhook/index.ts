@@ -13,7 +13,7 @@
  *
  * URL para Resend → Webhooks:
  *   https://seeaexvmdvmlbbezuosm.supabase.co/functions/v1/correo-webhook
- * Deploy: npx supabase functions deploy correo-webhook --project-ref seeaexvmdvmlbbezuosm --use-api
+ * Deploy: npx supabase functions deploy correo-webhook --remote=seeaexvmdvmlbbezuosm --use-api
  */
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";

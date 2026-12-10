@@ -1,54 +1,31 @@
 // Rutas de la API del panel. Llegan aquí solo después de comprobar la sesión
 // del administrador (ver servidor.js).
 
+import { ErrorUsuario, ejecutarEnvio, id, validarEnvio } from './envio.js';
 import { FIRMA_POR_DEFECTO, armarCuerpo, validarFirma } from './firma.js';
 import { error, json, leerJson } from './http.js';
+import {
+  MAX_PENDIENTES,
+  camposContenido,
+  camposTomado,
+  despacharFila,
+  idProgramado,
+  leerProgramacion,
+  nuevaFila,
+  resumenFila,
+  resumenPara,
+  tablaProgramados,
+} from './programados.js';
 import { clienteResend, errorResend, guardarCabeceraCuota, usoDiario } from './resend.js';
+
+export { ErrorUsuario };
 
 const CARPETAS = ['inbox', 'sent', 'archive', 'spam', 'trash'];
 const CARPETAS_DESTINO = ['inbox', 'archive', 'spam', 'trash'];
-const MODOS = ['nuevo', 'responder', 'responder_todos', 'reenviar'];
-const MAX_DESTINATARIOS = 10; // sin envíos masivos
-const RE_ID = /^[A-Za-z0-9_-]{1,100}$/;
-const RE_CORREO =
-  /^[^\s@<>()",;:\\[\]]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
-
-export class ErrorUsuario extends Error {
-  constructor(mensaje, estado = 400) {
-    super(mensaje);
-    this.estado = estado;
-  }
-}
-
-function id(valor, nombre) {
-  if (typeof valor !== 'string' || !RE_ID.test(valor)) throw new ErrorUsuario(`Identificador inválido: ${nombre}.`);
-  return valor;
-}
-
-function listaCorreos(valor, campo) {
-  if (valor == null || valor === '') return [];
-  const partes = (Array.isArray(valor) ? valor : String(valor).split(/[,;\n]/))
-    .map((s) => String(s).trim())
-    .filter(Boolean);
-  const vistos = new Set();
-  const lista = [];
-  for (const p of partes) {
-    if (p.length > 254 || !RE_CORREO.test(p)) throw new ErrorUsuario(`Dirección no válida en ${campo}: ${p}`);
-    const clave = p.toLowerCase();
-    if (!vistos.has(clave)) {
-      vistos.add(clave);
-      lista.push(p);
-    }
-  }
-  return lista;
-}
-
-function texto(valor, max, campo) {
-  if (valor == null) return '';
-  if (typeof valor !== 'string') throw new ErrorUsuario(`Campo inválido: ${campo}.`);
-  if (valor.length > max) throw new ErrorUsuario(`El campo «${campo}» es demasiado largo.`);
-  return valor;
-}
+const RE_CLAVE = /^[A-Za-z0-9-]{8,64}$/;
+// Lo que define el correo que recibe la persona: si no cambia al editar un
+// programado, se conservan sus claves de Resend.
+const CAMPOS_ENVIO = ['para', 'cc', 'cco', 'asunto', 'cuerpo_texto', 'cuerpo_html'];
 
 // Ajuste de avisos guardado en la tabla; sin fila, los avisos están activos.
 export async function avisosActivos(almacen) {
@@ -56,17 +33,46 @@ export async function avisosActivos(almacen) {
   return !(v && v.activos === false);
 }
 
-// `Resend`: clase del SDK. `almacen`: ajustes en Supabase (con el token del administrador).
-export function crearApi({ config, Resend, almacen }) {
+// `Resend`: clase del SDK. `almacen`: ajustes en Supabase. `db`: cliente de
+// supabase-js con la clave de servicio (los programados). Solo se llega aquí
+// después de comprobar que es el administrador (servidor.js).
+export function crearApi({ config, Resend, almacen, db }) {
   const resend = () => clienteResend(config, Resend);
+  const programados = () => tablaProgramados(db);
 
   async function leerFirma() {
     const v = await almacen.leer('firma');
     return v && typeof v === 'object' ? { ...FIRMA_POR_DEFECTO, ...v } : { ...FIRMA_POR_DEFECTO };
   }
 
+  // Borra un borrador que quedó en Resend de un programado (si falla, no importa).
+  async function quitarBorrador(bandeja, borradorId) {
+    if (!borradorId) return;
+    try {
+      await resend().inboxes.drafts.remove({ inboxId: bandeja, draftId: borradorId });
+    } catch {
+      /* queda un borrador suelto en Resend; no afecta el envío */
+    }
+  }
+
+  // Cuántos programados abiertos hay por bandeja. Si la tabla no responde, el
+  // resto del panel sigue funcionando sin el contador.
+  async function contadoresProgramados() {
+    try {
+      const cuenta = {};
+      for (const f of await programados().abiertos()) {
+        const c = (cuenta[f.bandeja] ||= { pendientes: 0, fallidos: 0 });
+        if (f.estado === 'fallido') c.fallidos++;
+        else c.pendientes++;
+      }
+      return cuenta;
+    } catch {
+      return null;
+    }
+  }
+
   async function bandejas() {
-    const { data, error: err } = await resend().inboxes.list({ limit: 100 });
+    const [{ data, error: err }, cuenta] = await Promise.all([resend().inboxes.list({ limit: 100 }), contadoresProgramados()]);
     if (err) return errorResend(err);
     return json({
       bandejas: data.data.map((b) => ({
@@ -74,6 +80,7 @@ export function crearApi({ config, Resend, almacen }) {
         direccion: b.email_address,
         nombre: b.name,
         no_leidos: b.unread,
+        programados: cuenta ? cuenta[b.id] || { pendientes: 0, fallidos: 0 } : null,
       })),
     });
   }
@@ -101,9 +108,11 @@ export function crearApi({ config, Resend, almacen }) {
     const threadId = id(url.searchParams.get('id'), 'hilo');
     const r = resend();
 
-    const [resumen, primera] = await Promise.all([
+    const [resumen, primera, prog] = await Promise.all([
       r.inboxes.threads.get({ inboxId, threadId }),
       r.inboxes.threads.emails.list({ inboxId, threadId, limit: 100 }),
+      // Respuestas o reenvíos programados de este hilo (si la tabla falla, el hilo se muestra igual).
+      programados().porHilo(inboxId, threadId).catch(() => []),
     ]);
     if (resumen.error) return errorResend(resumen.error);
     if (primera.error) return errorResend(primera.error);
@@ -121,7 +130,7 @@ export function crearApi({ config, Resend, almacen }) {
       correos.push(...sig.data.data);
       hayMas = sig.data.has_more;
     }
-    return json({ hilo: resumen.data, correos, incompleto: hayMas });
+    return json({ hilo: resumen.data, correos, incompleto: hayMas, programados: prog });
   }
 
   async function cambiarEstado(request) {
@@ -141,81 +150,180 @@ export function crearApi({ config, Resend, almacen }) {
     return json({ ok: true, hilo: data });
   }
 
+  // Un programado que ya no se puede cambiar. `programado` le dice al panel que
+  // cierre la ventana y muestre cómo quedó.
+  function yaNoEditable(estado, pid) {
+    return new ErrorUsuario(
+      estado === 'enviado'
+        ? 'Este correo programado ya se envió. Míralo en Enviados o en su conversación.'
+        : 'Este correo programado se está enviando en este momento; ya no se puede cambiar.',
+      409,
+      { programado: estado === 'enviado' ? 'enviado' : 'enviando', id: pid },
+    );
+  }
+
+  // Envía ahora o, con `programar` (fecha ISO), lo deja programado.
+  // `clave` la crea el panel al abrir la ventana. Con `programado_id` el correo
+  // viene de editar un programado. Si ya hay un programado con esa clave, el
+  // panel reintentó tras un corte de red (quizá con el otro botón o con cambios):
+  // también es una edición de ese programado. Así nunca quedan dos.
   async function enviar(request) {
     const d = await leerJson(request, 300_000);
-    const modo = d.modo;
-    if (!MODOS.includes(modo)) throw new ErrorUsuario('Tipo de envío inválido.');
-    const inboxId = id(d.bandeja, 'bandeja');
-    const clave = typeof d.clave === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(d.clave) ? d.clave : null;
+    const envio = validarEnvio(d);
+    const clave = typeof d.clave === 'string' && RE_CLAVE.test(d.clave) ? d.clave : null;
     if (!clave) throw new ErrorUsuario('Falta la clave de envío. Recarga la página.');
-
-    const para = listaCorreos(d.para, 'Para');
-    const cc = listaCorreos(d.cc, 'CC');
-    const cco = listaCorreos(d.cco, 'CCO');
-    const asunto = texto(d.asunto, 300, 'Asunto').replace(/[\r\n\t]+/g, ' ').trim();
-    const mensaje = texto(d.mensaje, 50_000, 'Mensaje');
-    if (!mensaje.trim()) throw new ErrorUsuario('Escribe un mensaje.');
-    if (para.length + cc.length + cco.length > MAX_DESTINATARIOS) {
-      throw new ErrorUsuario(`Máximo ${MAX_DESTINATARIOS} destinatarios por correo. Este panel no hace envíos masivos.`);
+    let programadoId = d.programado_id == null || d.programado_id === '' ? null : idProgramado(d.programado_id);
+    const programarlo = d.programar != null && d.programar !== '';
+    if (!programadoId) {
+      // Si la tabla no responde, un envío inmediato sale igual (lo normal es que no haya ninguno).
+      const previo = await programados()
+        .porClave(clave)
+        .catch((e) => {
+          if (programarlo) throw e;
+          return null;
+        });
+      if (previo) programadoId = previo.id;
     }
+    if (programarlo) return programar(envio, d, clave, programadoId);
+    if (!programadoId) return enviarYa(envio, clave);
 
-    const firma = d.firma === false ? null : await leerFirma();
-    let cita = null;
-    if (d.cita && typeof d.cita === 'object' && (modo === 'responder' || modo === 'responder_todos')) {
-      cita = { encabezado: texto(d.cita.encabezado, 300, 'cita'), texto: texto(d.cita.texto, 20_000, 'cita') };
-    }
-    const { text, html } = armarCuerpo({ mensaje, firma, cita });
+    // «Enviar» al editar un programado: se guardan los cambios y sale ya desde su
+    // fila, como «Enviar ahora». Si Resend falla, queda guardado con el texto nuevo
+    // y se reintenta solo (con las mismas claves) o queda «No se envió».
+    const tomada = await editarProgramado(programadoId, envio, d, { enviarYa: true });
+    if (!tomada) return enviarYa(envio, clave); // ya no existe (se canceló en otra pestaña): sale como un correo normal
+    return despacharAhora(tomada, programados());
+  }
+
+  async function enviarYa(envio, clave) {
+    const firma = envio.firma ? await leerFirma() : null;
+    const cuerpo = armarCuerpo({ mensaje: envio.mensaje, firma, cita: envio.cita });
     const r = resend();
-    const extra = {};
-    if (cc.length) extra.cc = cc;
-    if (cco.length) extra.bcc = cco;
-
-    let resultado;
-    if (modo === 'nuevo') {
-      if (!para.length) throw new ErrorUsuario('Agrega al menos un destinatario en Para.');
-      if (!asunto) throw new ErrorUsuario('Escribe un asunto.');
-      const borrador = await r.inboxes.drafts.create(
-        { inboxId, to: para, subject: asunto, text, html, ...extra },
-        { idempotencyKey: `borrador-${clave}` },
-      );
-      if (borrador.error) return errorResend(borrador.error);
-      resultado = await r.inboxes.drafts.send({ inboxId, draftId: borrador.data.id }, { idempotencyKey: `envio-${clave}` });
-      if (resultado.error) {
-        // Se deja limpio: si no salió, se borra el borrador para no acumularlos.
-        await r.inboxes.drafts.remove({ inboxId, draftId: borrador.data.id }).catch(() => {});
-      }
-    } else {
-      const threadId = id(d.hilo, 'hilo');
-      const emailId = id(d.correo, 'correo');
-      if (modo === 'reenviar') {
-        if (!para.length) throw new ErrorUsuario('Agrega al menos un destinatario en Para.');
-        resultado = await r.inboxes.threads.emails.forward(
-          { inboxId, threadId, emailId, to: para, text, html, ...(asunto ? { subject: asunto } : {}), ...extra },
-          { idempotencyKey: clave },
-        );
-      } else {
-        // En las respuestas el destinatario lo fija Resend (el remitente y, con
-        // «responder a todos», los demás). Resend agrega In-Reply-To y References,
-        // así la respuesta queda en el mismo hilo.
-        resultado = await r.inboxes.threads.emails.reply(
-          {
-            inboxId,
-            threadId,
-            emailId,
-            text,
-            html,
-            replyAll: modo === 'responder_todos',
-            ...(asunto ? { subject: asunto } : {}),
-            ...extra,
-          },
-          { idempotencyKey: clave },
-        );
-      }
+    const claves = envio.modo === 'nuevo' ? { borrador: `borrador-${clave}`, envio: `envio-${clave}` } : { envio: clave };
+    const { resultado, borradorId, fase } = await ejecutarEnvio(r, envio, cuerpo, { claves });
+    if (fase === 'borrador') return errorResend(resultado.error);
+    if (resultado.error && borradorId) {
+      // Se deja limpio: si no salió, se borra el borrador para no acumularlos.
+      await r.inboxes.drafts.remove({ inboxId: envio.inboxId, draftId: borradorId }).catch(() => {});
     }
-
     if (resultado.headers) await guardarCabeceraCuota(almacen, resultado.headers).catch(() => {});
     if (resultado.error) return errorResend(resultado.error);
     return json({ ok: true, id: resultado.data && resultado.data.id });
+  }
+
+  // Cuerpo final de un programado. La firma se agrega ahora: el correo sale como
+  // se ve hoy aunque después cambies la firma.
+  async function armar(envio, d) {
+    const firma = envio.firma ? await leerFirma() : null;
+    const cuerpo = armarCuerpo({ mensaje: envio.mensaje, firma, cita: envio.cita });
+    return camposContenido(envio, cuerpo, resumenPara(envio, d.para_texto));
+  }
+
+  // Guarda los cambios de un programado que todavía no salió: para la hora
+  // `cuando` o, con `enviarYa`, tomado para enviarlo en seguida. Si lo que recibe
+  // la persona quedó igual (solo cambió la hora, o el panel reintentó tras un
+  // corte de red), conserva las claves de Resend y el borrador: si un intento
+  // anterior llegó a salir, Resend no lo manda dos veces.
+  // Devuelve la fila completa, o null si ya no existe.
+  async function editarProgramado(programadoId, envio, d, { cuando = null, enviarYa = false }) {
+    const tabla = programados();
+    const antes = await tabla.obtener(programadoId);
+    if (!antes) return null;
+    if (antes.estado !== 'pendiente' && antes.estado !== 'fallido') throw yaNoEditable(antes.estado, antes.id);
+    if (antes.bandeja !== envio.inboxId || antes.modo !== envio.modo || antes.hilo !== envio.hilo || antes.correo !== envio.correo) {
+      throw new ErrorUsuario('Ese cambio no se puede hacer en un correo programado. Cancélalo y crea otro.');
+    }
+    const contenido = await armar(envio, d);
+    const igual = CAMPOS_ENVIO.every((k) => JSON.stringify(antes[k] ?? null) === JSON.stringify(contenido[k] ?? null));
+    const hora = (cuando || new Date()).toISOString();
+    const cambios = {
+      ...contenido,
+      programado_para: hora,
+      siguiente_intento: hora,
+      ultimo_error: null,
+      ...(enviarYa ? camposTomado() : { estado: 'pendiente', intentos: 0, primer_intento: null, bloqueado_hasta: null }),
+    };
+    // Contenido nuevo, claves de idempotencia nuevas (y el borrador anterior de Resend sobra).
+    if (!igual) Object.assign(cambios, { clave_envio: crypto.randomUUID(), borrador_id: null });
+    const editados = await tabla.actualizarSiEditable(antes, cambios);
+    if (!editados.length) {
+      const actual = await tabla.estadoDe(programadoId);
+      if (!actual) return null;
+      if (actual.estado !== 'pendiente' && actual.estado !== 'fallido') throw yaNoEditable(actual.estado, actual.id);
+      throw new ErrorUsuario('Se intentó enviar este correo mientras lo editabas. Vuelve a intentarlo.', 409);
+    }
+    if (!igual) await quitarBorrador(antes.bandeja, antes.borrador_id);
+    return editados[0];
+  }
+
+  async function programar(envio, d, clave, programadoId) {
+    const cuando = leerProgramacion(d.programar);
+    if (programadoId) {
+      const editado = await editarProgramado(programadoId, envio, d, { cuando });
+      if (!editado) throw new ErrorUsuario('Este correo programado ya no existe (puede que se haya cancelado).', 404, { programado: 'borrado' });
+      return json({ ok: true, programado: resumenFila(editado) });
+    }
+    const tabla = programados();
+    if ((await tabla.cuantosAbiertos()) >= MAX_PENDIENTES) {
+      throw new ErrorUsuario(
+        `Ya hay ${MAX_PENDIENTES} correos programados. Envía o cancela alguno antes de programar otro.`,
+        409,
+      );
+    }
+    const contenido = await armar(envio, d);
+    const creado = await tabla.crear(nuevaFila({ envio, contenido, cuando, clave }));
+    return json({ ok: true, programado: creado });
+  }
+
+  // Envía ya un programado tomado (camposTomado). Si no sale, queda guardado:
+  // `programado: 'guardado'` le dice al panel que muestre cómo quedó.
+  async function despacharAhora(tomada, tabla) {
+    const res = await despacharFila(tomada, { r: resend(), tabla, almacen, config, avisar: false });
+    if (res.estado === 'enviado') return json({ ok: true, estado: 'enviado', id: res.id });
+    // pendiente: se reintenta solo (el mensaje dice cuándo); fallido: queda «No se envió».
+    return json(
+      { error: `No se pudo enviar ahora. ${res.mensaje}`, programado: 'guardado', id: tomada.id },
+      res.estado === 'pendiente' ? 503 : 502,
+    );
+  }
+
+  async function listarProgramados(url) {
+    const inboxId = id(url.searchParams.get('bandeja'), 'bandeja');
+    return json({ programados: await programados().listar(inboxId) });
+  }
+
+  async function verProgramado(url) {
+    const fila = await programados().obtener(idProgramado(url.searchParams.get('id')));
+    if (!fila) throw new ErrorUsuario('Este correo programado ya no existe (puede que ya se haya enviado o cancelado).', 404);
+    const { clave_envio: _clave, borrador_id: _borrador, ...visible } = fila;
+    return json({ programado: visible });
+  }
+
+  async function cancelarProgramado(request) {
+    const d = await leerJson(request, 1_000);
+    const pid = idProgramado(d.id);
+    const tabla = programados();
+    const borrados = await tabla.borrarSiEditable(pid);
+    if (!borrados.length) {
+      const actual = await tabla.estadoDe(pid);
+      if (actual) throw yaNoEditable(actual.estado, actual.id);
+      return json({ ok: true }); // ya no estaba
+    }
+    await quitarBorrador(borrados[0].bandeja, borrados[0].borrador_id);
+    return json({ ok: true });
+  }
+
+  // «Enviar ahora» de un programado, sin esperar a su hora.
+  async function enviarProgramadoAhora(request) {
+    const d = await leerJson(request, 1_000);
+    const pid = idProgramado(d.id);
+    const tabla = programados();
+    const fila = await tabla.obtener(pid);
+    if (!fila) throw new ErrorUsuario('Este correo programado ya no existe (puede que ya se haya enviado o cancelado).', 404);
+    if (fila.estado !== 'pendiente' && fila.estado !== 'fallido') throw yaNoEditable(fila.estado, fila.id);
+    const tomada = await tabla.tomarParaEnviar(fila);
+    if (!tomada) throw new ErrorUsuario('El correo cambió mientras tanto. Recarga e inténtalo de nuevo.', 409);
+    return despacharAhora(tomada, tabla);
   }
 
   // Devuelve el enlace de descarga (temporal, de Resend). El panel lo abre en
@@ -280,6 +388,10 @@ export function crearApi({ config, Resend, almacen }) {
     'GET /hilo': (req, url) => hilo(url),
     'POST /hilo/estado': (req) => cambiarEstado(req),
     'POST /enviar': (req) => enviar(req),
+    'GET /programados': (req, url) => listarProgramados(url),
+    'GET /programado': (req, url) => verProgramado(url),
+    'POST /programado/cancelar': (req) => cancelarProgramado(req),
+    'POST /programado/enviar': (req) => enviarProgramadoAhora(req),
     'GET /adjunto': (req, url) => adjunto(url),
     'GET /uso': () => uso(),
     'GET /ajustes': () => ajustes(),
@@ -293,7 +405,7 @@ export function crearApi({ config, Resend, almacen }) {
     try {
       return await manejador(request, url);
     } catch (e) {
-      if (e instanceof ErrorUsuario || (e && e.estado)) return error(e.message, e.estado || 400);
+      if (e instanceof ErrorUsuario || (e && e.estado)) return json({ ...(e.datos || {}), error: e.message }, e.estado || 400);
       throw e;
     }
   };

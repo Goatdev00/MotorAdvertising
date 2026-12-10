@@ -2,7 +2,8 @@
 -- Panel de correo (comercial@motoradvertising.co) — Motor Advertising
 -- ----------------------------------------------------------------------------
 -- EJECUTAR UNA VEZ en: Supabase Dashboard → SQL Editor → New query → Run
--- (Requiere haber ejecutado antes setup-profiles.sql. Es idempotente.)
+-- (Es idempotente. Si actualizas una instalación anterior, publica antes la
+-- función `correo` nueva: la anterior leía esta tabla con la sesión del sitio.)
 --
 -- Guarda los ajustes del panel /admin/correo/:
 --   firma           nombre, cargo, web y WhatsApp que van al final de los correos
@@ -11,11 +12,12 @@
 --
 -- Los correos NO se guardan aquí: viven en Resend (Inboxes).
 --
--- Acceso:
---   - Solo el superadmin lee y cambia los ajustes (RLS). La función `correo`
---     los usa con el token del administrador.
---   - La función `correo-webhook` solo los lee, con la clave de servicio.
---   - Nadie sin sesión puede leerlos.
+-- Acceso: solo las Edge Functions, con la clave de servicio.
+--   - `correo` (el panel), después de comprobar que es el administrador
+--     (CORREO_ADMINS y superadmin).
+--   - `correo-webhook` y `correo-programador` (avisos y cupo del día).
+--   - Las sesiones del sitio (anon y authenticated, también otros superadmin)
+--     no tienen ningún permiso sobre la tabla.
 -- ============================================================================
 
 create table if not exists public.correo_ajustes (
@@ -25,14 +27,13 @@ create table if not exists public.correo_ajustes (
   actualizado timestamptz not null default now()
 );
 
+-- RLS activo y sin políticas: la clave de servicio no pasa por RLS y las
+-- sesiones del sitio no ven ninguna fila.
 alter table public.correo_ajustes enable row level security;
 
 revoke all on public.correo_ajustes from anon;
 revoke all on public.correo_ajustes from authenticated;
-grant select, insert, update on public.correo_ajustes to authenticated;
+grant select, insert, update on public.correo_ajustes to service_role;
 
+-- Política de una versión anterior (dejaba entrar a cualquier superadmin).
 drop policy if exists "correo ajustes: solo superadmin" on public.correo_ajustes;
-create policy "correo ajustes: solo superadmin" on public.correo_ajustes
-  for all to authenticated
-  using (public.is_superadmin())
-  with check (public.is_superadmin());

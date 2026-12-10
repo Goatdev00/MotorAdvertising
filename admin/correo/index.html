@@ -22,7 +22,7 @@
   <meta name="theme-color" content="#000000">
   <title>Correo · Motor Advertising</title>
   <link rel="icon" type="image/png" href="/assets/favicon.png?v=3">
-  <link rel="stylesheet" href="/admin/correo/app.css?v=2.0.1">
+  <link rel="stylesheet" href="/admin/correo/app.css?v=2.1">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -45,6 +45,7 @@
     <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
     <symbol id="i-recargar" viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></symbol>
     <symbol id="i-imagen" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
+    <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   </svg>
 
   <header class="mc-top">
@@ -88,6 +89,9 @@
         <button type="button" class="mc-btn mc-barra-btn" id="btnSpam" hidden aria-label="Marcar como spam" title="Marcar como spam"><svg class="mc-icono" aria-hidden="true"><use href="#i-spam"/></svg><span class="mc-txt">Spam</span></button>
         <button type="button" class="mc-btn mc-barra-btn mc-btn-peligro" id="btnPapelera" hidden aria-label="Enviar a la papelera" title="Enviar a la papelera"><svg class="mc-icono" aria-hidden="true"><use href="#i-papelera"/></svg><span class="mc-txt">Papelera</span></button>
         <button type="button" class="mc-btn mc-barra-btn" id="btnNoLeido" hidden aria-label="Marcar como no leído" title="Marcar como no leído"><svg class="mc-icono" aria-hidden="true"><use href="#i-sobre"/></svg><span class="mc-txt">No leído</span></button>
+        <button type="button" class="mc-btn mc-barra-btn" id="btnProgEditar" hidden aria-label="Editar el correo programado" title="Editar"><svg class="mc-icono" aria-hidden="true"><use href="#i-lapiz"/></svg><span class="mc-txt">Editar</span></button>
+        <button type="button" class="mc-btn mc-barra-btn" id="btnProgAhora" hidden aria-label="Enviar ahora" title="Enviar ahora"><svg class="mc-icono" aria-hidden="true"><use href="#i-enviar"/></svg><span class="mc-txt">Enviar ahora</span></button>
+        <button type="button" class="mc-btn mc-barra-btn mc-btn-peligro" id="btnProgQuitar" hidden aria-label="Cancelar el envío" title="Cancelar el envío"><svg class="mc-icono" aria-hidden="true"><use href="#i-cerrar"/></svg><span class="mc-txt">Cancelar envío</span></button>
       </div>
       <h2 class="mc-hilo-asunto" id="hiloAsunto"></h2>
       <p class="mc-hilo-info" id="hiloInfo"></p>
@@ -139,9 +143,23 @@
         <label><input type="checkbox" id="redFirma" checked>Incluir firma</label>
         <label id="redCitaLbl"><input type="checkbox" id="redCita" checked>Incluir mensaje original</label>
       </div>
+      <div class="mc-programar" id="redProgramar" hidden role="group" aria-labelledby="redProgTitulo">
+        <div class="mc-programar-cab">
+          <span class="mc-etiqueta" id="redProgTitulo">Programar envío</span>
+          <span class="mc-programar-zona">Hora de Colombia</span>
+        </div>
+        <div class="mc-programar-rapidas" id="redProgRapidas"></div>
+        <label class="mc-programar-campo" for="redProgFecha"><span>Otra fecha y hora</span><input type="datetime-local" id="redProgFecha" step="60"></label>
+        <p class="mc-programar-resumen" id="redProgResumen" aria-live="polite"></p>
+        <div class="mc-programar-pie">
+          <button type="button" class="mc-btn" id="btnProgCerrar">Cancelar</button>
+          <button type="button" class="mc-btn mc-btn-primario" id="btnProgConfirmar"><svg class="mc-icono" aria-hidden="true"><use href="#i-reloj"/></svg><span>Programar</span></button>
+        </div>
+      </div>
       <div class="mc-redactar-pie">
-        <button type="button" class="mc-btn" id="btnDescartar">Descartar</button>
-        <button type="submit" class="mc-btn mc-btn-primario" id="btnEnviar"><svg class="mc-icono" aria-hidden="true"><use href="#i-enviar"/></svg>Enviar</button>
+        <button type="button" class="mc-btn mc-btn-descartar" id="btnDescartar" aria-label="Descartar" title="Descartar"><svg class="mc-icono" aria-hidden="true"><use href="#i-papelera"/></svg><span class="mc-txt">Descartar</span></button>
+        <button type="button" class="mc-btn" id="btnProgramar" aria-expanded="false" aria-controls="redProgramar" title="Elegir cuándo se envía"><svg class="mc-icono" aria-hidden="true"><use href="#i-reloj"/></svg><span>Programar</span></button>
+        <button type="submit" class="mc-btn mc-btn-primario" id="btnEnviar"><svg class="mc-icono" aria-hidden="true"><use href="#i-enviar"/></svg><span>Enviar</span></button>
       </div>
     </form>
   </section>
@@ -163,6 +181,6 @@
 
   <script src="/admin/correo/supabase-2.120.0.js"></script>
   <script src="/admin/correo/purify.min.js?v=3.5.1"></script>
-  <script src="/admin/correo/app.js?v=2.0.1"></script>
+  <script src="/admin/correo/app.js?v=2.1"></script>
 </body>
 </html>

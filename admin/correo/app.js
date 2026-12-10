@@ -23,9 +23,12 @@
     : null;
 
   var NS = 'http://www.w3.org/2000/svg';
+  // «Programados» no es una carpeta de Resend: son los correos que esperan su
+  // hora en Supabase (tabla correo_programados).
   var CARPETAS = [
     { id: 'inbox', nombre: 'Entrada', icono: 'i-entrada' },
     { id: 'sent', nombre: 'Enviados', icono: 'i-enviar' },
+    { id: 'programados', nombre: 'Programados', icono: 'i-reloj' },
     { id: 'archive', nombre: 'Archivo', icono: 'i-archivo' },
     { id: 'spam', nombre: 'Spam', icono: 'i-spam' },
     { id: 'trash', nombre: 'Papelera', icono: 'i-papelera' }
@@ -36,6 +39,11 @@
     responder_todos: 'Responder a todos',
     reenviar: 'Reenviar'
   };
+  var MINUTO = 60000;
+  var HORA = 3600000;
+  var DIA = 86400000;
+  var ANTICIPACION_MINIMA = MINUTO; // igual que la función (programados.js)
+  var ANTICIPACION_MAXIMA = 365 * DIA;
   // Los correos se ven en oscuro, como el resto del panel (pedido del usuario,
   // 2026-12-04: «ni siquiera los correos los quiero en blanco»). El fondo es el de
   // la tarjeta del mensaje (--superficie sobre negro) para que el marco no se note.
@@ -58,6 +66,8 @@
     hiloId: null,
     hilo: null,
     correos: [],
+    programadoId: null,
+    programado: null,
     vista: 'lista',
     vinoDeLista: false,
     redaccion: null,
@@ -104,9 +114,10 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
-  function ErrorPanel(mensaje, estadoHttp) {
+  function ErrorPanel(mensaje, estadoHttp, datos) {
     this.message = mensaje;
     this.estado = estadoHttp;
+    this.datos = datos || {};
   }
 
   // Pantalla que reemplaza al panel cuando no hay sesión o la cuenta no es la del administrador.
@@ -173,7 +184,7 @@
               mostrarAcceso('denegado', d.error);
               throw new ErrorPanel(d.error || 'Sin acceso.', 403);
             }
-            if (!r.ok) throw new ErrorPanel(d.error || 'Error ' + r.status + '.', r.status);
+            if (!r.ok) throw new ErrorPanel(d.error || 'Error ' + r.status + '.', r.status, d);
             return d;
           });
         },
@@ -237,6 +248,75 @@
     var d = new Date(iso);
     if (isNaN(d)) return '7:00 p. m.';
     return d.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
+  }
+
+  // ------------------------------------------------- hora de Colombia (programar)
+  // Colombia está siempre en UTC−5 (no cambia de hora en el año), así que las
+  // horas de los programados se calculan con ese desfase, sin importar la zona
+  // horaria del dispositivo.
+
+  function partesCo(ms) {
+    var d = new Date(ms - 5 * HORA);
+    return { a: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), h: d.getUTCHours(), min: d.getUTCMinutes(), dia: d.getUTCDay() };
+  }
+
+  function msCo(a, m, d, h, min) { return Date.UTC(a, m, d, h + 5, min); }
+
+  function diaCo(ms) { var p = partesCo(ms); return Date.UTC(p.a, p.m, p.d); }
+
+  function dos(n) { return (n < 10 ? '0' : '') + n; }
+
+  // Valor de <input type="datetime-local"> en hora de Colombia: 2026-12-05T08:00
+  function valorLocalCo(ms) {
+    var p = partesCo(ms);
+    return p.a + '-' + dos(p.m + 1) + '-' + dos(p.d) + 'T' + dos(p.h) + ':' + dos(p.min);
+  }
+
+  function msDeValorLocal(valor) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(valor || '');
+    if (!m) return null;
+    var ms = msCo(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    // Fechas imposibles (31 de febrero) no se aceptan.
+    return valorLocalCo(ms).slice(0, 16) === m[0] ? ms : null;
+  }
+
+  function horaCo(ms) {
+    return new Date(ms).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
+  }
+
+  // «a las 8:00 a. m.», pero «a la 1:00 p. m.»
+  function aLas(hora) { return (/^1:/.test(hora) ? 'a la ' : 'a las ') + hora; }
+
+  // Corta: «hoy, 3:15 p. m.», «mañana, 8:00 a. m.», «sáb, 5 dic, 8:00 a. m.».
+  // Larga: «mañana a las 8:00 a. m.», «el sábado, 5 de diciembre a las 8:00 a. m.».
+  function fechaProgramada(iso, larga) {
+    var ms = typeof iso === 'number' ? iso : Date.parse(iso);
+    if (!isFinite(ms)) return '';
+    var dias = Math.round((diaCo(ms) - diaCo(Date.now())) / DIA);
+    var hora = horaCo(ms);
+    if (dias === 0) return larga ? 'hoy ' + aLas(hora) : 'hoy, ' + hora;
+    if (dias === 1) return larga ? 'mañana ' + aLas(hora) : 'mañana, ' + hora;
+    var opciones = larga
+      ? { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Bogota' }
+      : { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Bogota' };
+    if (partesCo(ms).a !== partesCo(Date.now()).a) opciones.year = 'numeric';
+    var fecha = new Date(ms).toLocaleDateString('es-CO', opciones);
+    return larga ? 'el ' + fecha + ' ' + aLas(hora) : fecha + ', ' + hora;
+  }
+
+  // Cierra una frase con punto, sin duplicarlo cuando la hora termina en «p. m.».
+  function conPunto(texto) { return /[.!?]$/.test(texto) ? texto : texto + '.'; }
+
+  // Atajos como los de Gmail: mañana en la mañana y en la tarde, y el lunes.
+  function horasSugeridas(ahora) {
+    var p = partesCo(ahora);
+    var lista = [
+      { titulo: 'Mañana por la mañana', ms: msCo(p.a, p.m, p.d + 1, 8, 0) },
+      { titulo: 'Mañana por la tarde', ms: msCo(p.a, p.m, p.d + 1, 13, 0) }
+    ];
+    var hastaLunes = (8 - p.dia) % 7 || 7;
+    if (hastaLunes > 1) lista.push({ titulo: 'El lunes por la mañana', ms: msCo(p.a, p.m, p.d + hastaLunes, 8, 0) });
+    return lista;
   }
 
   function tamano(bytes) {
@@ -447,6 +527,9 @@
       if (partes[2] === 'h' && partes[3]) {
         return { vista: 'hilo', bandeja: decodeURIComponent(partes[1]), hilo: decodeURIComponent(partes[3]) };
       }
+      if (partes[2] === 'p' && partes[3]) {
+        return { vista: 'programado', bandeja: decodeURIComponent(partes[1]), programado: decodeURIComponent(partes[3]) };
+      }
       return { vista: 'lista', bandeja: decodeURIComponent(partes[1]), carpeta: partes[2] || 'inbox' };
     }
     return { vista: 'lista' };
@@ -493,11 +576,29 @@
     if (r.vista === 'hilo') {
       mostrar('hilo');
       window.scrollTo(0, 0);
+      // Un hilo se abre junto a la lista de una carpeta de Resend, no de Programados.
+      if (estado.carpeta === 'programados') {
+        estado.carpeta = 'inbox';
+        estado.q = '';
+        $('q').value = '';
+        estado.hilos = [];
+      }
       if (cambioBandeja || !estado.hilos.length) {
         estado.hilos = [];
         cargarLista(true);
       }
       abrirHilo(r.hilo);
+    } else if (r.vista === 'programado') {
+      mostrar('hilo');
+      window.scrollTo(0, 0);
+      if (cambioBandeja || estado.carpeta !== 'programados') {
+        estado.carpeta = 'programados';
+        estado.q = '';
+        $('q').value = '';
+        estado.hilos = [];
+      }
+      if (!estado.hilos.length) cargarLista(true);
+      abrirProgramado(r.programado);
     } else {
       var carpeta = CARPETAS.some(function (c) { return c.id === r.carpeta; }) ? r.carpeta : 'inbox';
       var cambioCarpeta = carpeta !== estado.carpeta;
@@ -508,6 +609,7 @@
         estado.hilos = [];
       }
       estado.hiloId = null;
+      estado.programadoId = null;
       estado.vinoDeLista = false;
       mostrar('lista');
       cargarLista(true);
@@ -539,17 +641,42 @@
     if (estado.bandeja) sel.value = estado.bandeja.id;
   }
 
+  // Al repintar una lista, el foco vuelve al mismo elemento (si sigue ahí).
+  function conservarFoco(ul, atributo, pintar) {
+    var foco = document.activeElement;
+    var valor = foco && ul.contains(foco) ? foco.getAttribute(atributo) : null;
+    pintar();
+    if (!valor) return;
+    var nuevo = Array.prototype.find.call(ul.querySelectorAll('[' + atributo + ']'), function (n) {
+      return n.getAttribute(atributo) === valor;
+    });
+    if (nuevo) nuevo.focus({ preventScroll: true });
+  }
+
   function pintarCarpetas() {
     var ul = $('carpetas');
+    conservarFoco(ul, 'data-carpeta', function () { pintarCarpetasEn(ul); });
+  }
+
+  function pintarCarpetasEn(ul) {
     ul.replaceChildren();
     CARPETAS.forEach(function (c) {
       var activa = estado.vista !== 'ajustes' && c.id === estado.carpeta;
       var num = c.id === 'inbox' && estado.bandeja && estado.bandeja.no_leidos > 0
         ? el('span', { class: 'mc-num', text: String(estado.bandeja.no_leidos) }) : null;
+      var prog = c.id === 'programados' && estado.bandeja ? estado.bandeja.programados : null;
+      if (prog && prog.pendientes + prog.fallidos > 0) {
+        num = el('span', {
+          class: 'mc-num' + (prog.fallidos ? ' peligro' : ''),
+          text: String(prog.pendientes + prog.fallidos),
+          title: prog.fallidos ? prog.fallidos + (prog.fallidos === 1 ? ' no se pudo enviar' : ' no se pudieron enviar') : null
+        });
+      }
       ul.appendChild(el('li', null, [
         el('button', {
           type: 'button',
           class: activa ? 'activa' : '',
+          'data-carpeta': c.id,
           'aria-current': activa ? 'page' : null,
           onclick: function () {
             if (!estado.bandeja) return;
@@ -561,8 +688,12 @@
     });
   }
 
-  function recargarBandejas() {
+  // `silencioso`: la actualización de cada minuto; si nada cambió, no repinta.
+  function recargarBandejas(silencioso) {
     return api('/bandejas').then(function (d) {
+      var firma = JSON.stringify(d.bandejas || []);
+      if (silencioso && firma === estado.firmaBandejas) return;
+      estado.firmaBandejas = firma;
       estado.bandejas = d.bandejas || [];
       if (estado.bandeja) estado.bandeja = buscarBandeja(estado.bandeja.id) || estado.bandejas[0] || null;
       pintarSelector();
@@ -584,7 +715,8 @@
     }
   }
 
-  function cargarLista(reiniciar) {
+  // `silencioso`: la actualización de cada minuto de Programados.
+  function cargarLista(reiniciar, silencioso) {
     var b = estado.bandeja;
     if (!b) return;
     var token = ++estado.pedidoLista;
@@ -593,6 +725,10 @@
       pintarEstadoLista('Cargando…');
     }
     pintarTituloLista();
+    if (estado.carpeta === 'programados') {
+      cargarProgramados(token, silencioso);
+      return;
+    }
     var ultimo = estado.hilos[estado.hilos.length - 1];
     var params = 'bandeja=' + enc(b.id) + '&carpeta=' + enc(estado.carpeta) +
       (estado.q ? '&q=' + enc(estado.q) : '') +
@@ -613,24 +749,86 @@
   }
 
   function pintarTituloLista() {
+    var programados = estado.carpeta === 'programados';
     $('tituloCarpeta').textContent = estado.q ? 'Resultados' : nombreCarpeta(estado.carpeta);
     $('subLista').textContent = estado.q
-      ? '«' + estado.q + '» en ' + nombreCarpeta(estado.carpeta) + '. Los correos de hace menos de un minuto pueden no aparecer todavía.'
-      : (estado.bandeja ? estado.bandeja.direccion : '');
+      ? '«' + estado.q + '» en ' + nombreCarpeta(estado.carpeta) + '.' +
+        (programados ? '' : ' Los correos de hace menos de un minuto pueden no aparecer todavía.')
+      : (programados
+        ? 'Salen solos a la hora elegida (hora de Colombia), con hasta un minuto de diferencia.'
+        : (estado.bandeja ? estado.bandeja.direccion : ''));
     $('q').placeholder = 'Buscar en ' + nombreCarpeta(estado.carpeta);
   }
 
   function pintarLista() {
     pintarTituloLista();
     var ul = $('hilos');
-    ul.replaceChildren();
-    estado.hilos.forEach(function (h) { ul.appendChild(itemHilo(h)); });
+    var programados = estado.carpeta === 'programados';
+    estado.firmaLista = programados ? JSON.stringify([estado.q, estado.hilos]) : null;
+    conservarFoco(ul, 'data-id', function () {
+      ul.replaceChildren();
+      estado.hilos.forEach(function (h) { ul.appendChild(programados ? itemProgramado(h) : itemHilo(h)); });
+    });
     if (!estado.hilos.length) {
-      pintarEstadoLista(estado.q ? 'No hay resultados.' : 'No hay correos en ' + nombreCarpeta(estado.carpeta) + '.');
+      pintarEstadoLista(estado.q ? 'No hay resultados.' : (programados
+        ? 'No hay correos programados. Para programar uno, escríbelo y toca «Programar» en vez de «Enviar».'
+        : 'No hay correos en ' + nombreCarpeta(estado.carpeta) + '.'));
     } else {
       pintarEstadoLista('');
     }
     $('btnMas').hidden = !estado.hayMas;
+  }
+
+  // Programados: la lista viene de Supabase completa (máximo 50 abiertos) y la
+  // búsqueda se hace aquí mismo.
+  function cargarProgramados(token, silencioso) {
+    var b = estado.bandeja;
+    $('btnMas').hidden = true;
+    api('/programados?bandeja=' + enc(b.id)).then(function (d) {
+      if (token !== estado.pedidoLista) return;
+      var q = estado.q.toLowerCase();
+      var lista = (d.programados || []).filter(function (p) {
+        return !q || [p.asunto, p.resumen_para, p.extracto].join(' ').toLowerCase().indexOf(q) !== -1;
+      });
+      // Si nada cambió, no se repinta: no se pierde el foco ni lo que lee un lector de pantalla.
+      if (silencioso && JSON.stringify([estado.q, lista]) === estado.firmaLista) return;
+      estado.hilos = lista;
+      estado.hayMas = false;
+      pintarLista();
+    }).catch(function (e) {
+      if (token !== estado.pedidoLista) return;
+      if (estado.hilos.length) toast(e.message, true);
+      else pintarEstadoLista(e.message, true);
+    });
+  }
+
+  function itemProgramado(p) {
+    var fallido = p.estado === 'fallido';
+    var enviando = p.estado === 'enviando';
+    var para = p.resumen_para || '(Sin destinatario)';
+    var asunto = p.asunto || '(Sin asunto)';
+    var boton = el('button', {
+      type: 'button',
+      class: 'mc-item mc-item-prog' + (fallido ? ' fallido' : '') + (p.id === estado.programadoId ? ' activo' : ''),
+      'data-id': p.id,
+      'aria-label': (fallido ? 'No se envió. ' : (enviando ? 'Enviándose. ' : '')) + 'Para: ' + para + '. ' + asunto +
+        '. ' + conPunto('Programado para ' + fechaProgramada(p.programado_para, true)),
+      onclick: function () {
+        estado.vinoDeLista = true;
+        location.hash = '#/b/' + enc(estado.bandeja.id) + '/p/' + enc(p.id);
+      }
+    }, [
+      el('span', { class: 'mc-punto', 'aria-hidden': 'true' }),
+      el('span', { class: 'mc-de', text: 'Para: ' + para }),
+      el('span', { class: 'mc-fecha', text: fechaProgramada(p.programado_para) }),
+      el('span', { class: 'mc-asunto' }, [
+        icono(p.modo === 'reenviar' ? 'i-reenviar' : (p.modo === 'nuevo' ? 'i-reloj' : 'i-responder')),
+        el('span', { class: 'mc-asunto-texto', text: asunto }),
+        fallido ? el('span', { class: 'mc-estado-prog error', text: 'No se envió' })
+          : (enviando ? el('span', { class: 'mc-estado-prog', text: 'Enviándose' }) : null)
+      ])
+    ]);
+    return el('li', null, [boton]);
   }
 
   function itemHilo(h) {
@@ -668,16 +866,25 @@
 
   // ------------------------------------------------------------------- un hilo
 
-  function abrirHilo(id) {
-    estado.hiloId = id;
-    var token = ++estado.pedidoHilo;
+  var BOTONES_BARRA = ['btnEntrada', 'btnArchivar', 'btnSpam', 'btnPapelera', 'btnNoLeido', 'btnProgEditar', 'btnProgAhora', 'btnProgQuitar'];
+
+  // Vista de lectura vacía mientras carga (sirve para hilos y programados).
+  function prepararLectura(id) {
     $('hiloAsunto').textContent = '';
     $('hiloInfo').textContent = '';
     $('mensajes').replaceChildren(el('div', { class: 'mc-cargando', text: 'Cargando…' }));
-    ['btnEntrada', 'btnArchivar', 'btnSpam', 'btnPapelera', 'btnNoLeido'].forEach(function (b) { $(b).hidden = true; });
+    BOTONES_BARRA.forEach(function (b) { $(b).hidden = true; });
     Array.prototype.forEach.call(document.querySelectorAll('.mc-item'), function (n) {
       n.classList.toggle('activo', n.getAttribute('data-id') === id);
     });
+  }
+
+  function abrirHilo(id) {
+    estado.hiloId = id;
+    estado.programadoId = null;
+    estado.programado = null;
+    var token = ++estado.pedidoHilo;
+    prepararLectura(id);
     api('/hilo?bandeja=' + enc(estado.bandeja.id) + '&id=' + enc(id)).then(function (d) {
       if (token !== estado.pedidoHilo) return;
       estado.hilo = d.hilo;
@@ -715,6 +922,162 @@
     cont.replaceChildren();
     estado.correos.forEach(function (c) { cont.appendChild(tarjetaCorreo(c)); });
     if (!n) cont.appendChild(el('div', { class: 'mc-vacio', text: 'Esta conversación no tiene mensajes.' }));
+    (d.programados || []).forEach(function (p) { cont.appendChild(avisoProgramadoEnHilo(p)); });
+  }
+
+  // Respuesta o reenvío programado de este hilo, debajo de los mensajes.
+  function avisoProgramadoEnHilo(p) {
+    var fallido = p.estado === 'fallido';
+    var tipo = p.modo === 'reenviar' ? 'Reenvío programado' : 'Respuesta programada';
+    return el('div', { class: 'mc-prog-hilo' + (fallido ? ' error' : '') }, [
+      icono('i-reloj'),
+      el('div', { class: 'mc-prog-hilo-texto' }, [
+        el('strong', {
+          text: fallido ? tipo + ': no se pudo enviar'
+            : (p.estado === 'enviando' ? tipo + ': enviándose' : tipo + ' para ' + fechaProgramada(p.programado_para))
+        }),
+        p.extracto ? el('span', { text: p.extracto }) : null
+      ]),
+      el('a', {
+        class: 'mc-btn',
+        href: '#/b/' + enc(estado.bandeja.id) + '/p/' + enc(p.id),
+        'aria-label': 'Ver ' + tipo.toLowerCase()
+      }, ['Ver'])
+    ]);
+  }
+
+  // ---------------------------------------------------------- un programado
+
+  function abrirProgramado(id) {
+    estado.programadoId = id;
+    estado.programado = null;
+    estado.hiloId = null;
+    var token = ++estado.pedidoHilo;
+    prepararLectura(id);
+    api('/programado?id=' + enc(id)).then(function (d) {
+      if (token !== estado.pedidoHilo) return;
+      estado.programado = d.programado;
+      pintarProgramado(d.programado);
+    }).catch(function (e) {
+      if (token !== estado.pedidoHilo) return;
+      $('mensajes').replaceChildren(
+        el('div', { class: 'mc-vacio', text: e.message }),
+        el('div', { class: 'mc-mas' }, [
+          e.estado === 404
+            ? el('a', { class: 'mc-btn', href: '#/b/' + enc(estado.bandeja.id) + '/programados' }, ['Ver Programados'])
+            : el('button', { type: 'button', class: 'mc-btn', text: 'Reintentar', onclick: function () { abrirProgramado(id); } })
+        ])
+      );
+    });
+  }
+
+  function destinatariosProgramado(p) {
+    var partes = ['Para: ' + (p.resumen_para || '(sin destinatario)')];
+    if (p.cc && p.cc.length) partes.push('CC: ' + p.cc.join(', '));
+    if (p.cco && p.cco.length) partes.push('CCO: ' + p.cco.join(', '));
+    return partes.join(' · ');
+  }
+
+  function pintarProgramado(p) {
+    var tipos = { nuevo: 'Correo nuevo', responder: 'Respuesta', responder_todos: 'Respuesta a todos', reenviar: 'Reenvío' };
+    $('hiloAsunto').textContent = p.asunto || '(Sin asunto)';
+    $('hiloInfo').textContent = (tipos[p.modo] || 'Correo') + ' · Programados';
+    var editable = p.estado === 'pendiente' || p.estado === 'fallido';
+    ['btnProgEditar', 'btnProgAhora', 'btnProgQuitar'].forEach(function (b) { $(b).hidden = !editable; });
+
+    var aviso;
+    if (p.estado === 'fallido') {
+      aviso = el('div', { class: 'mc-prog-estado error' }, [
+        icono('i-spam'),
+        el('p', null, [
+          el('strong', { text: 'No se envió. ' }),
+          (p.ultimo_error ? p.ultimo_error + ' ' : '') + 'Puedes editarlo, enviarlo ahora o cancelarlo.'
+        ])
+      ]);
+    } else if (p.estado === 'enviando') {
+      aviso = el('div', { class: 'mc-prog-estado' }, [
+        icono('i-enviar'),
+        el('p', null, [el('strong', { text: 'Se está enviando en este momento.' })])
+      ]);
+    } else if (p.estado === 'enviado') {
+      aviso = el('div', { class: 'mc-prog-estado' }, [
+        icono('i-enviar'),
+        el('p', null, [
+          el('strong', { text: conPunto('Se envió ' + fechaProgramada(p.enviado_en || p.programado_para, true)) }),
+          ' Míralo en Enviados' + (p.hilo ? ' o en su conversación.' : '.')
+        ])
+      ]);
+    } else {
+      // Después de un intento fallido sale a la hora del reintento, no a la elegida.
+      var reintento = p.siguiente_intento && Date.parse(p.siguiente_intento) > Date.parse(p.programado_para);
+      aviso = el('div', { class: 'mc-prog-estado' }, [
+        icono('i-reloj'),
+        el('p', null, [
+          el('strong', {
+            text: conPunto(reintento
+              ? 'Se reintentará ' + fechaProgramada(p.siguiente_intento, true)
+              : 'Se enviará ' + fechaProgramada(p.programado_para, true))
+          }),
+          ' Hora de Colombia.' + (p.ultimo_error ? ' Último intento: ' + p.ultimo_error : '')
+        ])
+      ]);
+    }
+
+    var caja = el('article', { class: 'mc-mensaje saliente' }, [
+      el('div', { class: 'mc-mensaje-cab' }, [
+        el('div', { class: 'mc-mensaje-de', text: 'Tú' }),
+        el('div', { class: 'mc-mensaje-fecha', text: fechaProgramada(p.programado_para) }),
+        el('div', { class: 'mc-mensaje-dest', text: destinatariosProgramado(p) })
+      ])
+    ]);
+    // Vista previa de lo que va a recibir (con la firma y la cita), igual que un correo enviado.
+    caja.appendChild(crearMarco({ html: p.cuerpo_html, text: p.cuerpo_texto }, false).iframe);
+    if (p.hilo) {
+      caja.appendChild(el('div', { class: 'mc-acciones' }, [
+        el('a', { class: 'mc-btn', href: '#/b/' + enc(p.bandeja) + '/h/' + enc(p.hilo) }, [icono('i-entrada'), 'Ver la conversación'])
+      ]));
+    }
+    $('mensajes').replaceChildren(aviso, caja);
+  }
+
+  function rutaProgramados() {
+    return '#/b/' + enc(estado.bandeja.id) + '/programados';
+  }
+
+  // Después de enviar o cancelar un programado: vuelve a la carpeta y actualiza contadores.
+  function salirDeProgramado() {
+    estado.hilos = estado.hilos.filter(function (h) { return h.id !== estado.programadoId; });
+    recargarBandejas();
+    location.replace(rutaProgramados());
+  }
+
+  function enviarProgramadoAhora() {
+    var p = estado.programado;
+    if (!p || !window.confirm('¿Enviar este correo ahora, sin esperar a su hora?')) return;
+    var boton = $('btnProgAhora');
+    boton.disabled = true;
+    api('/programado/enviar', { metodo: 'POST', datos: { id: p.id } }).then(function () {
+      toast('Enviado.');
+      cargarUso();
+      salirDeProgramado();
+    }).catch(function (e) {
+      toast(e.message, true);
+      if (e.estado !== 401 && e.estado !== 403) abrirProgramado(p.id);
+    }).finally(function () { boton.disabled = false; });
+  }
+
+  function cancelarProgramado() {
+    var p = estado.programado;
+    if (!p || !window.confirm('¿Cancelar el envío? El correo se borra y no se enviará.')) return;
+    var boton = $('btnProgQuitar');
+    boton.disabled = true;
+    api('/programado/cancelar', { metodo: 'POST', datos: { id: p.id } }).then(function () {
+      toast('Envío cancelado.');
+      salirDeProgramado();
+    }).catch(function (e) {
+      toast(e.message, true);
+      if (e.estado !== 401 && e.estado !== 403) abrirProgramado(p.id);
+    }).finally(function () { boton.disabled = false; });
   }
 
   function destinatariosTexto(c) {
@@ -856,90 +1219,292 @@
 
   // ------------------------------------------------------------------- redactar
 
-  function abrirRedaccion(modo, correo) {
-    var r = { modo: modo, correo: correo || null, clave: nuevaClave() };
-    estado.redaccion = r;
-    $('redTitulo').textContent = TITULOS_REDACCION[modo];
-    var esRespuesta = modo === 'responder' || modo === 'responder_todos';
-    var para = $('redPara');
-    para.readOnly = esRespuesta;
-    para.value = esRespuesta ? (modo === 'responder' ? respuestaPara(correo) : respuestaTodos(correo)).join(', ') : '';
-    $('redCc').value = '';
-    $('redCco').value = '';
-    var asunto = (correo && (correo.subject || (estado.hilo && estado.hilo.subject))) || '';
-    if (modo === 'nuevo') $('redAsunto').value = '';
-    else if (modo === 'reenviar') $('redAsunto').value = /^(fwd?|rv):/i.test(asunto) ? asunto : 'Fwd: ' + asunto;
-    else $('redAsunto').value = /^re:/i.test(asunto) ? asunto : 'Re: ' + asunto;
-    $('redMensaje').value = '';
-    $('redFirma').checked = true;
-    $('redCita').checked = true;
-    $('redCitaLbl').hidden = !esRespuesta;
-    var nota = $('redNota');
-    if (esRespuesta) {
-      nota.textContent = 'Resend envía la respuesta a ' + (modo === 'responder' ? 'esta dirección' : 'estas direcciones') +
-        ' y la deja en el mismo hilo. Para sumar a alguien, usa CC o CCO.';
-      nota.hidden = false;
-    } else if (modo === 'reenviar') {
-      nota.textContent = 'El mensaje original y sus adjuntos van incluidos debajo de lo que escribas.';
-      nota.hidden = false;
-    } else {
-      nota.hidden = true;
-    }
-    $('btnEnviar').disabled = false;
-    $('redactar').hidden = false;
-    document.body.style.overflow = 'hidden';
-    setTimeout(function () { (esRespuesta ? $('redMensaje') : para).focus(); }, 50);
+  var CAMPOS_REDACCION = ['redPara', 'redCc', 'redCco', 'redAsunto', 'redMensaje', 'redFirma', 'redCita'];
+
+  function valoresRedaccion() {
+    return CAMPOS_REDACCION.map(function (id) { var n = $(id); return n.type === 'checkbox' ? n.checked : n.value; }).join('\u0000');
   }
 
+  // `programado`: un correo programado que se va a editar (fila de /programado).
+  function abrirRedaccion(modo, correo, programado) {
+    // Si ya hay un correo a medio escribir, se pregunta antes de reemplazarlo.
+    if (estado.redaccion) {
+      if ($('btnEnviar').disabled) { toast('Espera a que termine el envío.', true); return; }
+      if (!cerrarRedaccion(false)) return;
+    }
+    var p = programado || null;
+    if (p) modo = p.modo;
+    var esRespuesta = modo === 'responder' || modo === 'responder_todos';
+    var r = {
+      modo: modo,
+      correo: correo || null,
+      clave: nuevaClave(),
+      // Se guardan al abrir: si mientras tanto abres otro hilo, la respuesta sigue yendo a este.
+      bandeja: p ? p.bandeja : estado.bandeja.id,
+      hilo: p ? p.hilo : (correo ? estado.hiloId : null),
+      correoId: p ? p.correo : (correo ? correo.id : null),
+      programadoId: p ? p.id : null,
+      programadoPara: p ? p.programado_para : null,
+      citaGuardada: p ? p.cita : null
+    };
+    estado.redaccion = r;
+    cerrarProgramar();
+    $('redTitulo').textContent = p ? 'Editar programado' : TITULOS_REDACCION[modo];
+    var para = $('redPara');
+    para.readOnly = esRespuesta;
+    if (p) {
+      para.value = esRespuesta ? (p.resumen_para || '') : (p.para || []).join(', ');
+      $('redCc').value = (p.cc || []).join(', ');
+      $('redCco').value = (p.cco || []).join(', ');
+      $('redAsunto').value = p.asunto || '';
+      $('redMensaje').value = p.mensaje || '';
+      $('redFirma').checked = p.firma !== false;
+      $('redCita').checked = !!p.cita;
+    } else {
+      para.value = esRespuesta ? (modo === 'responder' ? respuestaPara(correo) : respuestaTodos(correo)).join(', ') : '';
+      $('redCc').value = '';
+      $('redCco').value = '';
+      var asunto = (correo && (correo.subject || (estado.hilo && estado.hilo.subject))) || '';
+      if (modo === 'nuevo') $('redAsunto').value = '';
+      else if (modo === 'reenviar') $('redAsunto').value = /^(fwd?|rv):/i.test(asunto) ? asunto : 'Fwd: ' + asunto;
+      else $('redAsunto').value = /^re:/i.test(asunto) ? asunto : 'Re: ' + asunto;
+      $('redMensaje').value = '';
+      $('redFirma').checked = true;
+      $('redCita').checked = true;
+    }
+    // En un programado, «Incluir mensaje original» solo se puede dejar o quitar.
+    $('redCitaLbl').hidden = !esRespuesta || (p && !p.cita);
+    var nota = $('redNota');
+    var textoNota = '';
+    if (p) {
+      textoNota = 'Programado para ' + fechaProgramada(p.programado_para, true) + ' (hora de Colombia). ' +
+        'Guarda los cambios con «Programar»; «Enviar» lo manda ya y deja de estar programado.';
+    } else if (esRespuesta) {
+      textoNota = 'Resend envía la respuesta a ' + (modo === 'responder' ? 'esta dirección' : 'estas direcciones') +
+        ' y la deja en el mismo hilo. Para sumar a alguien, usa CC o CCO.';
+    } else if (modo === 'reenviar') {
+      textoNota = 'El mensaje original y sus adjuntos van incluidos debajo de lo que escribas.';
+    }
+    nota.textContent = textoNota;
+    nota.hidden = !textoNota;
+    r.inicial = valoresRedaccion();
+    ocupado(false);
+    $('redactar').hidden = false;
+    document.body.style.overflow = 'hidden';
+    setTimeout(function () { (esRespuesta || p ? $('redMensaje') : para).focus(); }, 50);
+  }
+
+  // Devuelve false si la persona prefirió no descartar lo que escribía.
   function cerrarRedaccion(forzar) {
-    if (!forzar && $('redMensaje').value.trim() && !window.confirm('¿Descartar este correo?')) return;
+    var r = estado.redaccion;
+    if (!forzar && r) {
+      var editado = r.programadoId && valoresRedaccion() !== r.inicial;
+      var pregunta = r.programadoId
+        ? (editado ? '¿Descartar los cambios? El correo sigue programado como estaba.' : null)
+        : ($('redMensaje').value.trim() ? '¿Descartar este correo?' : null);
+      if (pregunta && !window.confirm(pregunta)) return false;
+    }
+    cerrarProgramar();
     $('redactar').hidden = true;
     document.body.style.overflow = '';
     estado.redaccion = null;
+    return true;
   }
 
-  function enviarRedaccion(ev) {
-    ev.preventDefault();
+  // Botones de la ventana mientras se envía o se programa (`boton` muestra `texto`).
+  function ocupado(si, texto, boton) {
+    ['btnEnviar', 'btnProgramar', 'btnProgConfirmar'].forEach(function (b) { $(b).disabled = si; });
+    $('btnEnviar').lastChild.textContent = 'Enviar';
+    $('btnProgConfirmar').lastChild.textContent = estado.redaccion && estado.redaccion.programadoId ? 'Guardar' : 'Programar';
+    if (si && texto && boton) boton.lastChild.textContent = texto;
+    if (!si && !$('redProgramar').hidden) actualizarProgramar();
+  }
+
+  function datosRedaccion() {
     var r = estado.redaccion;
-    if (!r || !estado.bandeja) return;
     var c = r.correo;
+    var esRespuesta = r.modo === 'responder' || r.modo === 'responder_todos';
     var datos = {
-      bandeja: estado.bandeja.id,
+      bandeja: r.bandeja,
       modo: r.modo,
       clave: r.clave,
-      para: r.modo === 'nuevo' || r.modo === 'reenviar' ? $('redPara').value : '',
+      para: esRespuesta ? '' : $('redPara').value,
       cc: $('redCc').value,
       cco: $('redCco').value,
       asunto: $('redAsunto').value,
       mensaje: $('redMensaje').value,
       firma: $('redFirma').checked
     };
-    if (!datos.mensaje.trim()) { toast('Escribe un mensaje.', true); $('redMensaje').focus(); return; }
-    if (c) {
-      datos.hilo = estado.hiloId;
-      datos.correo = c.id;
-      if ((r.modo === 'responder' || r.modo === 'responder_todos') && $('redCita').checked) {
-        datos.cita = { encabezado: 'El ' + fechaLarga(c.received_at) + ', ' + (c.from || '') + ' escribió:', texto: textoPlano(c) };
+    if (r.modo !== 'nuevo') {
+      datos.hilo = r.hilo;
+      datos.correo = r.correoId;
+    }
+    if (esRespuesta) {
+      // Solo para mostrarlo en Programados: el destinatario de una respuesta lo fija Resend.
+      datos.para_texto = $('redPara').value;
+      if ($('redCita').checked) {
+        datos.cita = r.citaGuardada || (c ? { encabezado: 'El ' + fechaLarga(c.received_at) + ', ' + (c.from || '') + ' escribió:', texto: textoPlano(c) } : null);
       }
     }
-    var boton = $('btnEnviar');
-    boton.disabled = true;
-    boton.lastChild.textContent = 'Enviando…';
-    api('/enviar', { metodo: 'POST', datos: datos }).then(function () {
-      toast('Enviado.');
-      cerrarRedaccion(true);
-      cargarUso();
-      if (c && estado.vista === 'hilo' && estado.hiloId) abrirHilo(estado.hiloId);
-      else if (estado.vista === 'lista') cargarLista(true);
+    if (r.programadoId) datos.programado_id = r.programadoId;
+    return datos;
+  }
+
+  // Envía ya (programarMs = null) o deja el correo programado para esa hora.
+  function mandarRedaccion(programarMs) {
+    var r = estado.redaccion;
+    if (!r) return;
+    var datos = datosRedaccion();
+    if (!datos.mensaje.trim()) { toast('Escribe un mensaje.', true); $('redMensaje').focus(); return; }
+    // Se cortó la conexión mientras se enviaba: puede que ya haya salido, y un
+    // programado nuevo no tendría cómo saberlo.
+    if (programarMs != null && r.dudoso === 'enviar' && !r.programadoId) {
+      if (!window.confirm('Se cortó la conexión mientras se enviaba este correo y puede que ya haya salido. ' +
+        'Revisa Enviados antes de programarlo.\n\n¿Programarlo de todas formas?')) return;
+      r.clave = nuevaClave();
+      r.dudoso = null;
+      datos.clave = r.clave;
+    }
+    if (programarMs != null) datos.programar = new Date(programarMs).toISOString();
+    var editado = !!r.programadoId;
+    if (programarMs != null) ocupado(true, 'Programando…', $('btnProgConfirmar'));
+    else ocupado(true, 'Enviando…', $('btnEnviar'));
+    api('/enviar', { metodo: 'POST', datos: datos }).then(function (d) {
+      if (estado.redaccion === r) cerrarRedaccion(true);
+      recargarBandejas();
+      if (programarMs != null) {
+        // La hora que quedó guardada (la del servidor).
+        var hora = (d && d.programado && d.programado.programado_para) || programarMs;
+        toast((editado ? 'Cambios guardados. ' : 'Programado. ') + conPunto('Se enviará ' + fechaProgramada(hora, true)));
+      } else {
+        toast('Enviado.');
+        cargarUso();
+      }
+      if (estado.vista === 'hilo' && editado && estado.programadoId === r.programadoId) {
+        // Se editó el programado que está abierto: si se envió, sale de Programados.
+        if (programarMs != null) { abrirProgramado(r.programadoId); cargarLista(true); } else salirDeProgramado();
+      } else if (estado.vista === 'hilo' && estado.hiloId && estado.hiloId === datos.hilo) {
+        abrirHilo(estado.hiloId);
+      } else if (estado.vista === 'lista' || estado.carpeta === 'programados') {
+        cargarLista(true);
+      }
+      return d;
     }).catch(function (e) {
       toast(e.message, true);
-      // Si hubo respuesta del servidor, el envío no salió: la próxima vez es un intento nuevo.
-      // Si se cortó la conexión, se reusa la misma clave para no enviarlo dos veces.
+      // Si hubo respuesta del servidor, la próxima vez es un intento nuevo. Si se
+      // cortó la conexión, se reusa la misma clave: el servidor reconoce el
+      // reintento y no lo envía (ni lo programa) dos veces.
       if (e.estado !== 0) r.clave = nuevaClave();
-    }).finally(function () {
-      boton.disabled = false;
-      boton.lastChild.textContent = 'Enviar';
+      r.dudoso = e.estado === 0 ? (programarMs != null ? 'programar' : 'enviar') : null;
+      var sobre = e.datos && e.datos.programado;
+      var mia = estado.redaccion === r;
+      if (mia && sobre === 'borrado') dejarDeEditar(r);
+      ocupado(false);
+      if (mia && (sobre === 'guardado' || sobre === 'enviado' || sobre === 'enviando') && e.datos.id) {
+        // Ya quedó guardado (o ya salió): se cierra la ventana y se muestra cómo quedó.
+        cerrarRedaccion(true);
+        recargarBandejas();
+        verProgramado(r.bandeja, e.datos.id);
+      }
     });
+  }
+
+  function verProgramado(bandeja, id) {
+    var destino = '#/b/' + enc(bandeja) + '/p/' + enc(id);
+    if (location.hash === destino) { abrirProgramado(id); cargarLista(true); } else location.hash = destino;
+  }
+
+  // El programado que se editaba ya no existe (se canceló en otra pestaña): la
+  // ventana sigue con el texto, ahora como un correo nuevo.
+  function dejarDeEditar(r) {
+    var viejo = r.programadoId;
+    r.programadoId = null;
+    r.programadoPara = null;
+    $('redTitulo').textContent = TITULOS_REDACCION[r.modo];
+    $('redNota').textContent = 'Este correo ya no está programado. Puedes enviarlo o programarlo de nuevo.';
+    $('redNota').hidden = false;
+    recargarBandejas();
+    if (estado.carpeta === 'programados') cargarLista(true);
+    if (estado.vista === 'hilo' && estado.programadoId === viejo) abrirProgramado(viejo);
+  }
+
+  function enviarRedaccion(ev) {
+    ev.preventDefault();
+    if (!estado.redaccion || !estado.bandeja) return;
+    mandarRedaccion(null);
+  }
+
+  // ----------------------------------------------------- programar el envío
+
+  function cerrarProgramar() {
+    $('redProgramar').hidden = true;
+    $('formRed').classList.remove('programando');
+    $('btnProgramar').setAttribute('aria-expanded', 'false');
+  }
+
+  function abrirProgramar() {
+    var r = estado.redaccion;
+    if (!r) return;
+    if (!$('redProgramar').hidden) { cerrarProgramar(); return; }
+    var ahora = Date.now();
+    var caja = $('redProgRapidas');
+    caja.replaceChildren();
+    horasSugeridas(ahora).forEach(function (s) {
+      caja.appendChild(el('button', {
+        type: 'button',
+        class: 'mc-hora',
+        'data-valor': valorLocalCo(s.ms),
+        'aria-pressed': 'false',
+        onclick: function () { elegirHora(valorLocalCo(s.ms)); }
+      }, [el('strong', { text: s.titulo }), el('span', { text: fechaProgramada(s.ms) })]));
+    });
+    var campo = $('redProgFecha');
+    campo.min = valorLocalCo(ahora + 2 * MINUTO);
+    campo.max = valorLocalCo(ahora + ANTICIPACION_MAXIMA);
+    // Al editar, arranca con la hora que ya tenía (si todavía es futura).
+    var previa = r.programadoPara ? Date.parse(r.programadoPara) : NaN;
+    elegirHora(isFinite(previa) && previa - ahora >= ANTICIPACION_MINIMA ? valorLocalCo(previa) : '');
+    $('btnProgConfirmar').lastChild.textContent = r.programadoId ? 'Guardar' : 'Programar';
+    $('formRed').classList.add('programando');
+    $('redProgramar').hidden = false;
+    $('btnProgramar').setAttribute('aria-expanded', 'true');
+    var primero = caja.querySelector('.mc-hora');
+    if (primero) primero.focus({ preventScroll: true });
+    // Que se vea entero, con su botón de confirmar (la ventana puede tener scroll).
+    $('redProgramar').scrollIntoView({ block: 'nearest' });
+  }
+
+  function elegirHora(valor) {
+    $('redProgFecha').value = valor;
+    actualizarProgramar();
+  }
+
+  // Revisa la hora elegida y escribe debajo cuándo saldrá.
+  function horaElegida() {
+    var ms = msDeValorLocal($('redProgFecha').value);
+    if (ms == null) return { error: $('redProgFecha').value ? 'Esa fecha no existe.' : 'Elige una de las horas sugeridas o una fecha y hora.' };
+    var falta = ms - Date.now();
+    if (falta < ANTICIPACION_MINIMA) return { error: 'Elige una hora al menos 1 minuto en el futuro.' };
+    if (falta > ANTICIPACION_MAXIMA) return { error: 'Solo se puede programar hasta un año adelante.' };
+    return { ms: ms };
+  }
+
+  function actualizarProgramar() {
+    var valor = $('redProgFecha').value;
+    Array.prototype.forEach.call($('redProgRapidas').querySelectorAll('.mc-hora'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-valor') === valor));
+    });
+    var h = horaElegida();
+    var resumen = $('redProgResumen');
+    resumen.classList.toggle('error', !!h.error && !!valor);
+    resumen.textContent = h.error || 'Se enviará ' + fechaProgramada(h.ms, true) + ' (hora de Colombia).';
+    $('btnProgConfirmar').disabled = !!h.error;
+  }
+
+  function confirmarProgramar() {
+    var h = horaElegida();
+    if (h.error) { actualizarProgramar(); $('redProgFecha').focus(); return; }
+    mandarRedaccion(h.ms);
   }
 
   // ---------------------------------------------------------------------- uso
@@ -1085,12 +1650,27 @@
     $('btnCerrarRed').addEventListener('click', function () { cerrarRedaccion(false); });
     $('btnDescartar').addEventListener('click', function () { cerrarRedaccion(false); });
     $('formRed').addEventListener('submit', enviarRedaccion);
+    $('btnProgramar').addEventListener('click', abrirProgramar);
+    $('btnProgCerrar').addEventListener('click', function () { cerrarProgramar(); $('btnProgramar').focus(); });
+    $('btnProgConfirmar').addEventListener('click', confirmarProgramar);
+    $('redProgFecha').addEventListener('input', actualizarProgramar);
+    $('redProgFecha').addEventListener('change', actualizarProgramar);
+    // Enter en la fecha programa (si no, el formulario lo enviaría ya mismo).
+    $('redProgFecha').addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); confirmarProgramar(); }
+    });
+    $('btnProgEditar').addEventListener('click', function () {
+      if (estado.programado) abrirRedaccion(null, null, estado.programado);
+    });
+    $('btnProgAhora').addEventListener('click', enviarProgramadoAhora);
+    $('btnProgQuitar').addEventListener('click', cancelarProgramado);
     $('formFirma').addEventListener('submit', guardarFirma);
     ['fNombre', 'fCargo', 'fWeb', 'fWhatsapp'].forEach(function (id) { $(id).addEventListener('input', previaFirma); });
     $('uso').addEventListener('click', function () { if (estado.uso) toast(detalleUso(estado.uso)); });
     document.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape') {
-        if (!$('redactar').hidden) cerrarRedaccion(false);
+        if (!$('redProgramar').hidden) { cerrarProgramar(); $('btnProgramar').focus(); }
+        else if (!$('redactar').hidden) cerrarRedaccion(false);
         else cerrarMenu();
       }
     });
@@ -1098,8 +1678,15 @@
       if (document.visibilityState !== 'visible' || !estado.bandeja || estado.bloqueado) return;
       cargarUso();
       recargarBandejas();
-      if (estado.vista === 'lista') cargarLista(true);
+      if (estado.vista === 'lista' || estado.carpeta === 'programados') cargarLista(true);
     });
+    // Con Programados a la vista, cada minuto se actualiza: los que ya salieron desaparecen.
+    setInterval(function () {
+      if (document.visibilityState !== 'visible' || !estado.bandeja || estado.bloqueado) return;
+      if (estado.carpeta !== 'programados' || estado.vista === 'ajustes') return;
+      cargarLista(true, true);
+      recargarBandejas(true);
+    }, MINUTO);
   }
 
   function iniciar() {
