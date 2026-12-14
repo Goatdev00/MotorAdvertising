@@ -1,6 +1,6 @@
 {
- "generado": "2026-12-04T10:57:38.823Z",
- "commit": "031e877",
+ "generado": "2026-12-14T17:19:37.944Z",
+ "commit": "69dd006",
  "repo": "motoradvertising-dev/MotorAdvertising",
  "paginas": [
   {
@@ -511,8 +511,8 @@
    "titulo": "Configuración Inicial - Motor Advertising",
    "grupo": "cuenta",
    "creada": "2026-03-18T20:32:34-05:00",
-   "actualizada": "2026-12-04T04:57:43-05:00",
-   "num_versiones": 18
+   "actualizada": "2026-12-14T12:19:30-05:00",
+   "num_versiones": 19
   },
   {
    "slug": "pauta",
