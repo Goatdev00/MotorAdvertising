@@ -58,7 +58,7 @@ Railway o al hosting viejo. Luego crea:
 
 | Tipo  | Nombre | Valor                          | TTL   |
 |-------|--------|--------------------------------|-------|
-| CNAME | www    | `motoradvertising-dev.github.io.` | 14400 |
+| CNAME | www    | `goatdev00.github.io.`         | 14400 |
 
 > Ya NO necesitas crear el subdominio `forms.` — eso era para el PHP. Con Supabase
 > no hace falta tocar nada más en el DNS aparte de lo de arriba.

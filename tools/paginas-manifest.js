@@ -28,7 +28,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'paginas', 'gestion', 'paginas.json');
-const REPO = 'motoradvertising-dev/MotorAdvertising';
+const REPO = 'Goatdev00/MotorAdvertising';
 const CON_VERSIONES = ['propuestas', 'reportes'];
 const CUENTA = ['login', 'creacion-de-cuenta', 'perfil'];
 
