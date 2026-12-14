@@ -102,6 +102,24 @@
         .note-yl { border-left-color: var(--accent); background: rgba(239,184,16,0.04); }
         .dbtn { display: inline-flex; align-items: center; background: var(--accent); color: var(--black); border: none; padding: 13px 26px; font-family: var(--font); font-size: 12px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; cursor: pointer; transition: opacity 0.2s; }
         .dbtn:hover { opacity: 0.85; }
+
+        /* Paso 08: ¿ya tienes contenido? */
+        .step [hidden] { display: none; }
+        .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 24px; padding: 0; border: none; min-width: 0; }
+        .opt { position: relative; display: flex; align-items: center; gap: 12px; border: 1px solid var(--grey2); padding: 15px 16px; font-size: 14px; font-weight: 600; color: var(--grey4); cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s; }
+        .opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+        .opt::before { content: ''; width: 14px; height: 14px; border: 1px solid var(--grey3); border-radius: 50%; flex-shrink: 0; transition: border-color 0.2s, background 0.2s, box-shadow 0.2s; }
+        .opt:hover { border-color: var(--grey3); color: var(--white); }
+        .opt.on { border-color: var(--accent); color: var(--white); background: rgba(239,184,16,0.04); }
+        .opt.on::before { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 3px var(--black); }
+        .opt:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .lk-lista { display: flex; flex-direction: column; gap: 10px; }
+        .lk-ayuda { font-size: 12.5px; color: var(--grey4); line-height: 1.6; margin: 0; }
+        .lk-mas { align-self: flex-start; background: none; border: none; padding: 6px 0; font-family: var(--font-heading); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--accent); cursor: pointer; }
+        .lk-mas:hover { text-decoration: underline; }
+        .fi.mal { border-color: var(--accent2); }
+        .lk-err { font-size: 13px; font-weight: 600; color: var(--accent2); line-height: 1.5; margin: 0; }
+        #cont-err { margin: 0 0 16px; }
         
         .creation-final { padding: 80px 40px 100px; border-top: 1px solid var(--line); position: relative; overflow: hidden; background: var(--black); }
         .final-pre { font-size: 11px; font-weight: 700; letter-spacing: 0.28em; text-transform: uppercase; color: var(--grey4); margin-bottom: 20px; display: flex; align-items: center; gap: 14px; }
@@ -133,6 +151,7 @@
           .step-body { padding-left: 48px; }
           .big-num { display: none; }
           .fgrid { grid-template-columns: 1fr; }
+          .opts { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -195,7 +214,7 @@
           <div class="sticky-inner">
             <span class="prog-label">Progreso</span>
             <div class="prog-track"><div class="prog-fill" id="pf"></div></div>
-            <span class="prog-count" id="pc"><b>0</b> / 7 pasos</span>
+            <span class="prog-count" id="pc"><b>0</b> / 8 pasos</span>
           </div>
         </div>
 
@@ -389,12 +408,60 @@
             </div>
           </div>
 
+          <div class="step" id="s8">
+            <div class="step-head" onclick="tog('s8')">
+              <span class="step-idx">08</span>
+              <span class="stt">¿Ya tienes contenido?</span>
+              <div class="shr"><div class="s-chev">&#9662;</div></div>
+            </div>
+            <div class="step-body">
+              <fieldset class="opts" aria-label="¿Ya tienes contenido?">
+                <label class="opt"><input type="radio" name="contenido" value="si" onchange="elegirContenido()">Sí, ya tengo contenido</label>
+                <label class="opt"><input type="radio" name="contenido" value="no" onchange="elegirContenido()">Todavía no</label>
+              </fieldset>
+
+              <div id="cont-si" hidden>
+                <div class="instr">
+                  <div class="instr-row"><span class="instr-n">01</span><div class="instr-t">Reúne en una carpeta las <strong>fotos, videos y logo</strong> de tu marca, en la mejor calidad que tengas.</div></div>
+                  <div class="instr-row"><span class="instr-n">02</span><div class="instr-t">Súbela a <strong>Google Drive</strong> o a <strong>WeTransfer</strong>, el que prefieras. No hace falta usar los dos.</div></div>
+                  <div class="instr-row"><span class="instr-n">03</span><div class="instr-t">Copia el enlace y pégalo abajo, en la casilla que corresponda.</div></div>
+                </div>
+                <div class="links-row">
+                  <a class="xlink" href="https://drive.google.com/" target="_blank" rel="noopener">Ir a Google Drive &nearr;</a>
+                  <a class="xlink" href="https://wetransfer.com/" target="_blank" rel="noopener">Ir a WeTransfer &nearr;</a>
+                </div>
+                <div class="fblock">
+                  <div class="fblock-head">Enlaces de tu contenido</div>
+                  <div class="fgrid one">
+                    <div class="fg" id="lk-drive">
+                      <label class="fl" for="lk-drive-1">Google Drive</label>
+                      <div class="lk-lista"><input class="fi" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://drive.google.com/drive/folders/..." id="lk-drive-1" aria-describedby="lk-drive-ayuda" oninput="limpiarEnlace(this)"></div>
+                      <p class="lk-ayuda" id="lk-drive-ayuda">En «Compartir», cambia el acceso a «Cualquier persona con el enlace». Si queda restringido, no podremos abrirlo.</p>
+                      <button class="lk-mas" type="button" onclick="otroEnlace('drive')">+ Agregar otro enlace de Drive</button>
+                    </div>
+                    <div class="fg" id="lk-wetransfer">
+                      <label class="fl" for="lk-wetransfer-1">WeTransfer</label>
+                      <div class="lk-lista"><input class="fi" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://we.tl/t-..." id="lk-wetransfer-1" aria-describedby="lk-wetransfer-ayuda" oninput="limpiarEnlace(this)"></div>
+                      <p class="lk-ayuda" id="lk-wetransfer-ayuda">Los enlaces de WeTransfer vencen a los pocos días. Crea el tuyo cuando estés por terminar este formulario.</p>
+                      <button class="lk-mas" type="button" onclick="otroEnlace('wetransfer')">+ Agregar otro enlace de WeTransfer</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="cont-no" class="note note-yl" hidden><strong>No hay problema.</strong> Completa este paso y tu asesor verá en el resumen que todavía no tienes contenido.</div>
+
+              <p class="lk-err" id="cont-err" role="alert" hidden></p>
+              <button class="dbtn" onclick="completarContenido()">Paso completado</button>
+            </div>
+          </div>
+
         </div>
 
         <div class="creation-final">
           <div class="final-pre">Todo listo</div>
           <h2 class="final-h">Notifica<br>a tu <span class="out">equipo</span><br><span class="yl">ahora.</span></h2>
-          <p class="final-sub">Cuando los 7 pasos estén completados, presiona el botón. Tu asesor recibirá una alerta con el resumen de tu configuración.</p>
+          <p class="final-sub">Cuando los 8 pasos estén completados, presiona el botón. Tu asesor recibirá una alerta con el resumen de tu configuración.</p>
           <input type="text" id="_gotcha" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true"
                  style="position:absolute;left:-9999px;opacity:0;height:0;width:0;">
           <button class="sbtn" id="sbtn" onclick="submitAll()">Finalizar y Notificar</button>
@@ -422,7 +489,7 @@
     </footer>
 
     <script>
-    var TOTAL = 7;
+    var TOTAL = 8;
     var doneSet = [];
     var fd = {};
 
@@ -469,6 +536,137 @@
       document.getElementById('pc').innerHTML = '<b>' + doneSet.length + '</b> / ' + TOTAL + ' pasos';
     }
 
+    // ── Paso 08: ¿ya tienes contenido? ──
+    // Los sitios aceptados son los mismos que revisa la función contact-form.
+    var MAX_ENLACES = 5;
+    var SERVICIOS = {
+      drive: {
+        nombre: 'Google Drive',
+        sitio: /^(drive|docs)\.google\.com$/,
+        // Carpeta o archivo concreto: copiar la barra de direcciones de «Mi unidad» no sirve.
+        completo: function (u) { return /\/(folders|d)\/[^/]+/.test(u.pathname) || !!u.searchParams.get('id'); }
+      },
+      wetransfer: {
+        nombre: 'WeTransfer',
+        sitio: /^(we\.tl|([a-z0-9-]+\.)*wetransfer\.com)$/,
+        completo: function (u) { return u.pathname.length > 1; }
+      }
+    };
+
+    function contenidoElegido() {
+      var r = document.querySelector('input[name="contenido"]:checked');
+      return r ? r.value : '';
+    }
+
+    function elegirContenido() {
+      var valor = contenidoElegido();
+      document.querySelectorAll('.opt').forEach(function (o) {
+        o.classList.toggle('on', o.querySelector('input').checked);
+      });
+      document.getElementById('cont-si').hidden = valor !== 'si';
+      document.getElementById('cont-no').hidden = valor !== 'no';
+      errorContenido('');
+    }
+
+    function errorContenido(msg) {
+      var p = document.getElementById('cont-err');
+      p.textContent = msg;
+      p.hidden = !msg;
+    }
+
+    function casillas(servicio) {
+      return document.querySelectorAll('#lk-' + servicio + ' .fi');
+    }
+
+    function otroEnlace(servicio) {
+      var lista = document.querySelector('#lk-' + servicio + ' .lk-lista');
+      var n = casillas(servicio).length + 1;
+      if (n > MAX_ENLACES) { return; }
+      var nueva = casillas(servicio)[0].cloneNode(false);
+      nueva.id = 'lk-' + servicio + '-' + n;
+      nueva.value = '';
+      nueva.setAttribute('aria-label', SERVICIOS[servicio].nombre + ', enlace ' + n);
+      lista.appendChild(nueva);
+      limpiarEnlace(nueva);
+      nueva.focus();
+      if (n === MAX_ENLACES) { document.querySelector('#lk-' + servicio + ' .lk-mas').hidden = true; }
+    }
+
+    function marcarEnlace(campo, msg) {
+      limpiarEnlace(campo);
+      campo.classList.add('mal');
+      campo.setAttribute('aria-invalid', 'true');
+      var p = document.createElement('p');
+      p.className = 'lk-err';
+      p.textContent = msg;
+      campo.insertAdjacentElement('afterend', p);
+    }
+
+    function limpiarEnlace(campo) {
+      campo.classList.remove('mal');
+      campo.removeAttribute('aria-invalid');
+      var sig = campo.nextElementSibling;
+      if (sig && sig.classList.contains('lk-err')) { sig.remove(); }
+      errorContenido('');
+    }
+
+    // Devuelve { url } o { error } para lo que haya escrito la persona en una casilla.
+    function revisarEnlace(servicio, texto) {
+      var s = SERVICIOS[servicio];
+      if (/\s/.test(texto)) { return { error: 'Pega un solo enlace por casilla.' }; }
+      var u;
+      try { u = new URL(/^https?:\/\//i.test(texto) ? texto : 'https://' + texto); } catch (e) { u = null; }
+      if (!u || !s.sitio.test(u.hostname)) {
+        var otro = servicio === 'drive' ? 'wetransfer' : 'drive';
+        if (u && SERVICIOS[otro].sitio.test(u.hostname)) {
+          return { error: 'Este enlace es de ' + SERVICIOS[otro].nombre + '. Pégalo en esa casilla.' };
+        }
+        return { error: 'Este enlace no es de ' + s.nombre + '. Revísalo y pégalo completo.' };
+      }
+      if (!s.completo(u)) {
+        return { error: servicio === 'drive'
+          ? 'Este enlace abre tu Drive, no tu contenido. En la carpeta, usa «Compartir» y «Copiar enlace».'
+          : 'Este enlace abre la página de WeTransfer, no tus archivos. Copia el enlace que aparece al terminar de subirlos.' };
+      }
+      return { url: u.href };
+    }
+
+    // Revisa el paso y devuelve lo que se envía, o null si falta algo (y lo señala en pantalla).
+    function leerContenido() {
+      var valor = contenidoElegido();
+      var datos = { contenido: valor, links_drive: [], links_wetransfer: [] };
+      if (!valor) { errorContenido('Elige una de las dos opciones.'); return null; }
+      if (valor === 'no') { return datos; }
+
+      var hayError = false;
+      Object.keys(SERVICIOS).forEach(function (servicio) {
+        casillas(servicio).forEach(function (campo) {
+          limpiarEnlace(campo);
+          var texto = campo.value.trim();
+          if (!texto) { return; }
+          var r = revisarEnlace(servicio, texto);
+          if (r.error) {
+            marcarEnlace(campo, r.error);
+            hayError = true;
+          } else if (datos['links_' + servicio].indexOf(r.url) === -1) {
+            datos['links_' + servicio].push(r.url);
+          }
+        });
+      });
+      if (hayError) { return null; }
+      if (!datos.links_drive.length && !datos.links_wetransfer.length) {
+        errorContenido('Pega al menos un enlace de Google Drive o de WeTransfer. Si aún no lo tienes, elige «Todavía no».');
+        return null;
+      }
+      return datos;
+    }
+
+    function completarContenido() {
+      if (leerContenido()) { markDone('s8', 8); return; }
+      var mal = document.querySelector('#s8 .fi.mal');
+      if (mal) { mal.focus(); }
+    }
+
     // Endpoint de la Supabase Edge Function (cross-origin desde GitHub Pages).
     // IMPORTANTE: reemplaza TU-PROYECTO por el project ref real de Supabase.
     const FORM_ENDPOINT = 'https://seeaexvmdvmlbbezuosm.supabase.co/functions/v1/contact-form';
@@ -479,6 +677,15 @@
     function submitAll() {
       if (doneSet.length < TOTAL) { document.getElementById('serr').style.display = 'block'; return; }
       var btn = document.getElementById('sbtn');
+
+      // Los enlaces se pueden haber cambiado después de completar el paso.
+      var contenido = leerContenido();
+      if (!contenido) {
+        var s8 = document.getElementById('s8');
+        if (!s8.classList.contains('open')) { tog('s8'); }
+        (s8.querySelector('.fi.mal') || s8).scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
 
       var hp = document.getElementById('_gotcha');
       const payload = {
@@ -491,7 +698,10 @@
         instagram: fd['f4'] || 'No especificado',
         contrasena_instagram: fd['f5'] || 'No especificado',
         pagina_facebook: fd['f6'] || 'No especificado',
-        sitio_web: fd['f8'] || 'No especificado'
+        sitio_web: fd['f8'] || 'No especificado',
+        contenido: contenido.contenido,
+        links_drive: contenido.links_drive,
+        links_wetransfer: contenido.links_wetransfer
       };
 
       // La pantalla de "todo listo" solo se muestra cuando el servidor confirma

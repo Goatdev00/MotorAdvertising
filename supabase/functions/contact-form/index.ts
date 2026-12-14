@@ -9,7 +9,8 @@
  * Soporta tres tipos de formulario (campo "type" en el body JSON):
  *   - "empresa"     -> contacto de empresa (name, email, company, message)
  *   - "profesional" -> contacto profesional (name, email, role, portfolio, experience)
- *   - "cuenta"      -> creacion de cuenta (negocio, gmail, contrasena_gmail, ...)
+ *   - "cuenta"      -> creacion de cuenta (negocio, gmail, contrasena_gmail, ...,
+ *                      contenido "si"/"no", links_drive[] y links_wetransfer[])
  *
  * Envia el correo via Resend: "empresa" y "profesional" a comercial@motoradvertising.co
  * (se leen y responden en el panel /admin/correo/); "cuenta" a la cuenta de Google del equipo.
@@ -90,6 +91,23 @@ function validUrl(u: string): boolean {
     return false;
   }
 }
+// Enlaces del paso "Ya tienes contenido?": solo estos sitios (los mismos que revisa la pagina),
+// para que nadie use el formulario para meter otros enlaces en el correo del equipo.
+const MAX_LINKS = 5;
+const SITIO_DRIVE = /^(drive|docs)\.google\.com$/;
+const SITIO_WETRANSFER = /^(we\.tl|([a-z0-9-]+\.)*wetransfer\.com)$/;
+function leerLinks(v: unknown, sitio: RegExp): string[] | null {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v) || v.length > MAX_LINKS) return null;
+  const links: string[] = [];
+  for (const item of v) {
+    if (typeof item !== "string" || item.length > 2048 || !validUrl(item)) return null;
+    const u = new URL(item);
+    if (!sitio.test(u.hostname)) return null;
+    links.push(u.href);
+  }
+  return links;
+}
 function esc(s: string): string {
   return String(s)
     .replaceAll("&", "&amp;")
@@ -160,6 +178,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   let typeLabel = "";
   let fields: Record<string, string> = {};
+  let links: Record<string, string[]> = {};
   let cita: { pretty: string; fecha: string; hora: string } | null = null;
 
   // Cita agendada (opcional, formularios empresa/profesional).
@@ -226,7 +245,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
       contrasena_instagram: str(body.contrasena_instagram ?? "No especificado"),
       pagina_facebook: str(body.pagina_facebook ?? "No especificado").trim(),
       sitio_web: str(body.sitio_web ?? "No especificado").trim(),
+      contenido: body.contenido === "si"
+        ? "Sí, ya tiene"
+        : body.contenido === "no" ? "Todavía no tiene" : "No especificado",
     };
+    const drive = leerLinks(body.links_drive, SITIO_DRIVE);
+    const wetransfer = leerLinks(body.links_wetransfer, SITIO_WETRANSFER);
+    if (!drive || !wetransfer) {
+      return json(400, { success: false, message: "Revisa los enlaces de tu contenido: deben ser de Google Drive o WeTransfer." });
+    }
+    links = { links_drive: drive, links_wetransfer: wetransfer };
   } else {
     return json(400, { success: false, message: "Tipo de formulario no valido." });
   }
@@ -250,6 +278,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   for (const [key, value] of Object.entries(fields)) {
     rowsHtml += `<p><strong>${esc(key)}:</strong> ${esc(value)}</p>`;
     textLines.push(`${key}: ${value}`);
+  }
+  for (const [key, urls] of Object.entries(links)) {
+    if (!urls.length) continue;
+    rowsHtml += `<p><strong>${esc(key)}:</strong>` +
+      urls.map((u) => `<br><a href="${esc(u)}">${esc(u)}</a>`).join("") + `</p>`;
+    textLines.push(`${key}:`, ...urls.map((u) => `  ${u}`));
   }
 
   // Bloque destacado de la cita + boton "Crear reunion en Google Calendar"
