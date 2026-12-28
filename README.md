@@ -92,6 +92,7 @@ El botón "Elegir plan" abre WhatsApp y guarda el plan elegido en `localStorage`
 ### Formularios → correo
 - Modal del home (empresa/profesional) y onboarding de `creacion-de-cuenta` hacen POST a la Edge Function con la publishable key.
 - La función valida, aplica honeypot/rate-limit y envía el correo vía Resend (dominio verificado con DKIM/SPF).
+- `creacion-de-cuenta` además crea la cuenta del cliente (rol `pendiente`, solicitud de empresa). En Gestión basta elegirle el plan y guardar: la fila pasa sola a Empresa y Activo.
 - Detalle completo del flujo y su despliegue: [DEPLOY.md](DEPLOY.md).
 
 ## Desarrollo local

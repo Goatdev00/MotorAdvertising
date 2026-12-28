@@ -26,10 +26,15 @@
  *   - Limite de tamano del body (64 KB).
  *   - Las contrasenas llegan SOLO en el body POST sobre HTTPS; nunca se loguean.
  *
- * NOTA: esta funcion NO guarda datos en base de datos (email-only), por lo que
- * las contrasenas del formulario "cuenta" no se persisten.
+ * "cuenta" ademas crea la cuenta del cliente en el sitio: rol 'pendiente' con solicitud
+ * de empresa, a la espera de que Motor le asigne el plan en Gestion. Entra con
+ * «Continuar con Google» usando ese Gmail (igual que las de crear-usuario).
+ *
+ * NOTA: lo unico que se guarda es esa cuenta (correo y nombre del negocio). El resto de
+ * los datos, incluidas las contrasenas, solo va en el correo.
  * ----------------------------------------------------------------------------
  */
+import { leerConfig } from "../_shared/correo/config.js";
 
 const ALLOWED_ORIGINS = new Set<string>([
   "https://motoradvertising.co",
@@ -115,6 +120,49 @@ function esc(s: string): string {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+// Crea la cuenta del cliente. El perfil lo hace el trigger handle_new_user: siempre
+// 'pendiente', porque este formulario es publico y no puede dar acceso por si solo.
+// Nunca lanza: si algo falla, la solicitud sigue y el correo le dice al equipo que hacer.
+async function crearCuentaPendiente(correo: string, negocio: string): Promise<string> {
+  const email = correo.toLowerCase();
+  if (email.length > 254 || !validEmail(email)) {
+    return "No se creó: el Gmail no es válido. Créala en Gestión con «Crear usuario».";
+  }
+  try {
+    const cfg = leerConfig((n: string) => Deno.env.get(n));
+    const r = await fetch(`${cfg.supabaseUrl}/auth/v1/admin/users`, {
+      method: "POST",
+      // La página espera 30 s en total y el correo puede tardar 22.
+      signal: AbortSignal.timeout(6_000),
+      headers: {
+        "apikey": cfg.supabaseServiceKey,
+        "Authorization": `Bearer ${cfg.supabaseServiceKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email,
+        email_confirm: true,
+        user_metadata: {
+          full_name: negocio.replace(/\s+/g, " ").slice(0, 120),
+          requested_role: "empresa",
+        },
+      }),
+    });
+    if (r.ok) {
+      await r.body?.cancel();
+      return "Creada como empresa pendiente. Asígnale el plan en Gestión.";
+    }
+    const detalle = await r.text();
+    if (/email_exists|already (been )?registered/i.test(detalle)) {
+      return "Ya existía una cuenta con este correo y no se cambió. Revisa su plan en Gestión.";
+    }
+    console.error(`[Motor Contact] No se pudo crear la cuenta: HTTP ${r.status} ${detalle.slice(0, 300)}`);
+  } catch (e) {
+    console.error(`[Motor Contact] No se pudo crear la cuenta: ${String(e)}`);
+  }
+  return "No se pudo confirmar que se creara. Búscala en Gestión y, si no está, usa «Crear usuario».";
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -255,6 +303,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return json(400, { success: false, message: "Revisa los enlaces de tu contenido: deben ser de Google Drive o WeTransfer." });
     }
     links = { links_drive: drive, links_wetransfer: wetransfer };
+    fields.cuenta_en_el_sitio = await crearCuentaPendiente(fields.gmail, negocio);
   } else {
     return json(400, { success: false, message: "Tipo de formulario no valido." });
   }

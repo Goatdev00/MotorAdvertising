@@ -236,7 +236,7 @@
               <div class="fblock">
                 <div class="fblock-head">Datos de acceso &mdash; Gmail</div>
                 <div class="fgrid">
-                  <div class="fg"><label class="fl">Correo Gmail</label><input class="fi" type="email" placeholder="tunegocio@gmail.com" id="f1" oninput="sv('f1')"></div>
+                  <div class="fg"><label class="fl">Correo Gmail</label><input class="fi" type="email" placeholder="tunegocio@gmail.com" id="f1" oninput="sv('f1'); limpiarEnlace(this)"></div>
                   <div class="fg"><label class="fl">Contraseña</label><input class="fi" type="password" autocomplete="new-password" placeholder="Contraseña elegida" id="f2" oninput="sv('f2')"></div>
                 </div>
                 <div class="fgrid one" style="padding-top:0">
@@ -248,7 +248,7 @@
                 <label class="cki" onclick="ck(this)"><input type="checkbox"><div class="ckbox">&#10003;</div><span class="ckt">Número de celular vinculado a la cuenta</span></label>
                 <label class="cki" onclick="ck(this)"><input type="checkbox"><div class="ckbox">&#10003;</div><span class="ckt">Correo y contraseña registrados arriba</span></label>
               </div>
-              <button class="dbtn" onclick="markDone('s1',1)">Paso completado</button>
+              <button class="dbtn" onclick="completarGmail()">Paso completado</button>
             </div>
           </div>
 
@@ -473,7 +473,8 @@
           <div class="sinner">
             <div class="pre">Proceso finalizado</div>
             <h2>Todo<br><em>listo.</em></h2>
-            <p>Tu asesor ha sido notificado y revisará tu configuración en las próximas horas. Bienvenido al ecosistema digital. Puedes cerrar esta página.</p>
+            <p>Tu asesor ha sido notificado y revisará tu configuración en las próximas horas. Bienvenido al ecosistema digital.</p>
+            <p style="margin-top:16px">Cuando activemos tu plan, verás tus informes en <a href="/paginas/login/" style="color:var(--accent)">tu cuenta</a>: entra con «Continuar con Google» usando el Gmail que registraste.</p>
           </div>
         </div>
     </div>
@@ -534,6 +535,21 @@
       var pct = (doneSet.length / TOTAL) * 100;
       document.getElementById('pf').style.width = pct + '%';
       document.getElementById('pc').innerHTML = '<b>' + doneSet.length + '</b> / ' + TOTAL + ' pasos';
+    }
+
+    // ── Paso 01: con este correo se crea la cuenta del cliente en el sitio ──
+    function gmailValido() {
+      var campo = document.getElementById('f1');
+      var correo = campo.value.trim();
+      fd['f1'] = correo;
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) { return true; }
+      marcarEnlace(campo, 'Escribe el correo Gmail completo. Con él entrarás a tu cuenta.');
+      return false;
+    }
+
+    function completarGmail() {
+      if (gmailValido()) { markDone('s1', 1); return; }
+      document.getElementById('f1').focus();
     }
 
     // ── Paso 08: ¿ya tienes contenido? ──
@@ -677,6 +693,14 @@
     function submitAll() {
       if (doneSet.length < TOTAL) { document.getElementById('serr').style.display = 'block'; return; }
       var btn = document.getElementById('sbtn');
+
+      // El correo se puede haber cambiado después de completar el paso.
+      if (!gmailValido()) {
+        var s1 = document.getElementById('s1');
+        if (!s1.classList.contains('open')) { tog('s1'); }
+        document.getElementById('f1').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
 
       // Los enlaces se pueden haber cambiado después de completar el paso.
       var contenido = leerContenido();
