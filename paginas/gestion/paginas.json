@@ -1,6 +1,6 @@
 {
- "generado": "2026-12-28T16:50:32.490Z",
- "commit": "5c20102",
+ "generado": "2026-12-28T16:50:56.795Z",
+ "commit": "be9f478",
  "repo": "Goatdev00/MotorAdvertising",
  "paginas": [
   {
@@ -171,7 +171,7 @@
    "titulo": "Mi panel · Gestión | Motor Advertising",
    "grupo": "administracion",
    "creada": "2026-07-12T00:38:10-05:00",
-   "actualizada": "2026-12-28T12:50:22-04:00",
+   "actualizada": "2026-12-28T12:50:51-04:00",
    "num_versiones": 14
   },
   {
