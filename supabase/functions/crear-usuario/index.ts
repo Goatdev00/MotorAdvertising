@@ -17,7 +17,8 @@
  *   sea superadmin. No se puede crear otro superadmin desde aquí.
  * ----------------------------------------------------------------------------
  */
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { clavePublica, claveSecreta } from "../_shared/claves.ts";
 
 const ALLOWED_ORIGINS = new Set<string>([
   "https://motoradvertising.co",
@@ -75,7 +76,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return json(401, { error: "Sesión requerida." });
   }
   const url = Deno.env.get("SUPABASE_URL") ?? "";
-  const supa = createClient(url, Deno.env.get("SUPABASE_ANON_KEY") ?? "", {
+  const supa = createClient(url, clavePublica(), {
     global: { headers: { Authorization: authHeader } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -119,7 +120,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (notes.length > 2000) return json(400, { error: "Las notas son demasiado largas (máximo 2000 caracteres)." });
 
   // ── Crear ─────────────────────────────────────────────────────────────────
-  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", {
+  const admin = createClient(url, claveSecreta(), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 

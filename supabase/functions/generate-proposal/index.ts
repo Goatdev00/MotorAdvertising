@@ -38,7 +38,8 @@
  *         npx supabase functions deploy generate-proposal --project-ref seeaexvmdvmlbbezuosm --use-api
  */
 
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { clavePublica } from "../_shared/claves.ts";
 import { SYSTEM_PROMPT, EJEMPLOS } from "./prompt.ts";
 
 // Prompt del sistema + propuestas completas de la casa (ejemplo*.json) como ejemplos
@@ -361,7 +362,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const supa = createClient(
     Deno.env.get("SUPABASE_URL") ?? "",
-    Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+    clavePublica(),
     { global: { headers: { Authorization: authHeader } } },
   );
   const { data: userData, error: userErr } = await supa.auth.getUser();
