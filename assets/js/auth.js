@@ -200,7 +200,7 @@
                     crm.href = '/paginas/crm/';
                     crm.className = 'nav-profile-item';
                     crm.id = 'nav-profile-crm';
-                    crm.innerHTML = '<i class="fas fa-comments"></i> CRM y WhatsApp';
+                    crm.innerHTML = '<i class="fas fa-comments"></i> CRM';
                     panel.insertAdjacentElement('afterend', crm);
                 }
                 if (!p || p.role !== 'superadmin') return;
