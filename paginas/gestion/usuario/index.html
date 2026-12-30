@@ -12,6 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@400;700;800&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/assets/css/recs.css?v=1.0">
+    <link rel="stylesheet" href="/assets/css/estrategia.css?v=1.0">
     <style>
     .usr-wrap { max-width: 1100px; margin: 0 auto; padding: 140px 24px 90px; min-height: 80vh; }
     .usr-eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #59a8c4; margin-bottom: 10px; }
@@ -189,6 +190,17 @@
     .rx-prev-t i { color: #ffce7a; margin-right: 6px; }
     .rx-prev-t span { text-transform: none; letter-spacing: 0; }
 
+    /* Estrategia mensual (editor) */
+    .es-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .es-copy-f { display: flex; align-items: flex-end; }
+    .es-form .rx-f textarea { min-height: 150px; }
+    .es-form .rx-f #es-objetivo { min-height: 84px; }
+    .es-item .es-tag {
+        margin-left: 6px; font-size: .62rem; font-weight: 700; letter-spacing: 1px;
+        text-transform: uppercase; color: #7fd8a4;
+    }
+    .es-item .es-tag.prox { color: #ffce7a; }
+
     /* ===== Reporte ===== */
     #report-area { display: none; }
     #report-area.show { display: block; }
@@ -196,7 +208,9 @@
     @media (max-width: 720px) {
         .usr-wrap { padding: 120px 14px 70px; }
         .gen-grid { grid-template-columns: 1fr; }
-        .rx-grid, .rx-two { grid-template-columns: minmax(0, 1fr); }
+        .rx-grid, .rx-two, .es-grid { grid-template-columns: minmax(0, 1fr); }
+        /* El historial de reportes se salía de la pantalla en el celular. */
+        #hist-list .hist-item { flex-wrap: wrap; justify-content: flex-start; }
     }
 
     /* Impresión: solo el reporte, con colores exactos */
@@ -277,6 +291,68 @@
             <div class="usr-card">
                 <h2><i class="fas fa-id-card"></i> Cuenta</h2>
                 <div class="usr-meta" id="usr-meta"></div>
+            </div>
+
+            <div class="usr-card" id="es-card">
+                <h2><i class="fas fa-chess-knight"></i> Estrategia mensual de pauta</h2>
+                <p class="gen-hint" style="margin:-6px 0 16px">Una por mes. Aparece en la pestaña <strong>Estrategia</strong> de su panel, con las recomendaciones al final. El cliente solo ve las <strong>publicadas</strong>; las nuevas se guardan como borrador.</p>
+                <div class="hist-list" id="es-list"><span class="hist-empty">Cargando estrategias…</span></div>
+                <div class="gen-actions">
+                    <button type="button" class="gen-btn" id="es-new"><i class="fas fa-plus"></i> Nueva estrategia</button>
+                    <span class="gen-msg" id="es-msg" role="status" aria-live="polite"></span>
+                </div>
+
+                <form class="rx-form es-form" id="es-form" hidden novalidate>
+                    <h3 id="es-form-t">Nueva estrategia</h3>
+                    <p class="gen-hint" style="margin:-6px 0 16px">Formato en todos los campos: línea en blanco = párrafo nuevo · <code>- texto</code> viñeta · <code>1. Título: texto</code> paso · <code>&gt; texto</code> frase destacada · <code>**texto**</code> negrita. Los campos vacíos no se muestran al cliente.</p>
+                    <div class="rx-grid es-grid">
+                        <div class="rx-f">
+                            <label for="es-mes">Mes</label>
+                            <input type="month" id="es-mes" required placeholder="AAAA-MM" pattern="\d{4}-\d{2}">
+                        </div>
+                        <div class="rx-f es-copy-f">
+                            <button type="button" class="rx-btn2" id="es-copy" hidden><i class="fas fa-copy"></i> <span>Copiar del mes anterior</span></button>
+                        </div>
+                        <div class="rx-f rx-wide">
+                            <label for="es-objetivo">Objetivo del mes</label>
+                            <textarea id="es-objetivo" maxlength="600" placeholder="Ej. Conseguir 120 mensajes de personas interesadas en el plan de ortodoncia, con un costo por mensaje menor a $4.000."></textarea>
+                            <p class="gen-hint">Es lo primero que lee el cliente. Hace falta para publicar.</p>
+                        </div>
+                        <div class="rx-f">
+                            <label for="es-presupuesto">Inversión</label>
+                            <textarea id="es-presupuesto" maxlength="2000" placeholder="Total: $2.500.000&#10;- Meta Ads: 70 % (mensajes a WhatsApp)&#10;- Google Ads: 30 % (búsqueda)"></textarea>
+                            <p class="gen-hint"><code>Total: $…</code> sale como cifra destacada · <code>- Canal: 70 %</code> arma la barra de reparto (si suman 100 % o menos).</p>
+                        </div>
+                        <div class="rx-f">
+                            <label for="es-metas">Metas del mes</label>
+                            <textarea id="es-metas" maxlength="2000" placeholder="Mensajes: 120&#10;Costo por mensaje: menos de $4.000&#10;Citas agendadas: 30"></textarea>
+                            <p class="gen-hint">Cada línea <code>Nombre: valor</code> es una tarjeta de meta.</p>
+                        </div>
+                        <div class="rx-f">
+                            <label for="es-campanas">Campañas y públicos</label>
+                            <textarea id="es-campanas" maxlength="4000" placeholder="- **Mensajes a WhatsApp**: mujeres de 25 a 45 años en Medellín, interesadas en estética dental.&#10;- **Remarketing**: quienes vieron los videos o visitaron la web en los últimos 30 días."></textarea>
+                        </div>
+                        <div class="rx-f">
+                            <label for="es-creativos">Creativos</label>
+                            <textarea id="es-creativos" maxlength="4000" placeholder="- 3 videos cortos: antes y después, testimonio y la doctora explicando el proceso.&#10;- 2 carruseles con precios y formas de pago."></textarea>
+                        </div>
+                        <div class="rx-f rx-wide">
+                            <label for="es-calendario">Calendario</label>
+                            <textarea id="es-calendario" maxlength="4000" placeholder="Semana 1: lanzamos las campañas y probamos 3 anuncios&#10;Semana 2: apagamos los que no funcionan y subimos el presupuesto del mejor&#10;Semana 3: remarketing&#10;Semana 4: informe y ajustes para el próximo mes"></textarea>
+                            <p class="gen-hint">Una línea por etapa: <code>Semana 1: qué pasa</code>.</p>
+                        </div>
+                    </div>
+                    <div class="gen-actions">
+                        <button type="submit" class="gen-btn" id="es-save"><i class="fas fa-floppy-disk"></i> Guardar</button>
+                        <button type="button" class="rx-btn2" id="es-cancel">Cancelar</button>
+                        <span class="gen-msg" id="es-form-msg" role="status" aria-live="polite"></span>
+                    </div>
+                </form>
+
+                <div class="rx-prev" id="es-prev-wrap" hidden>
+                    <p class="rx-prev-t"><i class="fas fa-eye"></i> Así la verá el cliente <span>(mientras sea borrador, él no la ve)</span></p>
+                    <div id="es-prev"></div>
+                </div>
             </div>
 
             <div class="usr-card" id="rx-card">
@@ -393,6 +469,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js" defer></script>
     <script src="/assets/js/report-render.js?v=1.2" defer></script>
     <script src="/assets/js/recs-render.js?v=1.0" defer></script>
+    <script src="/assets/js/estrategia-render.js?v=1.0" defer></script>
     <script>
     document.addEventListener('DOMContentLoaded', function () {
         'use strict';
@@ -849,6 +926,249 @@
             loadRecs();
         }
 
+        /* ===== Estrategia mensual de pauta ===== */
+        var EST_COLS = 'id, mes, objetivo, presupuesto, campanas, creativos, metas, calendario, status, created_at, updated_at';
+        var EST_CAMPOS = ['objetivo', 'presupuesto', 'metas', 'campanas', 'creativos', 'calendario'];
+        var estRows = [];          // la más reciente primero
+        var estEditing = null;     // id en edición, 'nuevo' o null (formulario cerrado)
+        var estInicial = '';       // el formulario tal como se abrió, para saber si hay cambios
+
+        function pad2(n) { return (n < 10 ? '0' : '') + n; }
+        function mesHoy() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-01'; }
+        function mesSiguiente(mes) {
+            var y = +mes.slice(0, 4), m = +mes.slice(5, 7) + 1;
+            if (m > 12) { m = 1; y++; }
+            return y + '-' + pad2(m) + '-01';
+        }
+        function mesTxt(mes) { return window.MotorEstrategia ? MotorEstrategia.mesTexto(mes) : String(mes || '').slice(0, 7); }
+        // «2027-01» (o «01/2027» en un navegador sin selector de mes) → '2027-01-01'
+        function mesDeInput(v) {
+            v = String(v || '').trim();
+            var m = /^(\d{4})-(\d{1,2})$/.exec(v), y, mm;
+            if (m) { y = m[1]; mm = +m[2]; }
+            else if ((m = /^(\d{1,2})[\/.\-](\d{4})$/.exec(v))) { y = m[2]; mm = +m[1]; }
+            else return '';
+            return mm >= 1 && mm <= 12 ? y + '-' + pad2(mm) + '-01' : '';
+        }
+        function esEl(c) { return document.getElementById('es-' + c); }
+        function esDraft() {
+            var d = { mes: mesDeInput(esEl('mes').value) };
+            EST_CAMPOS.forEach(function (c) { d[c] = esEl(c).value.replace(/\s+$/, ''); });
+            return d;
+        }
+        function esFoto() {
+            return [esEl('mes').value].concat(EST_CAMPOS.map(function (c) { return esEl(c).value; })).join('\u0001');
+        }
+        function esCambios() { return !!estEditing && esFoto() !== estInicial; }
+        function esFila(id) { return estRows.filter(function (r) { return r.id === id; })[0] || null; }
+        // Mes por defecto de una estrategia nueva: el actual si aún no tiene; si
+        // ya la tiene, el siguiente a la más reciente.
+        function esMesLibre() {
+            var hoy = mesHoy();
+            var usados = estRows.map(function (r) { return r.mes; });
+            if (usados.indexOf(hoy) < 0) return hoy;
+            return mesSiguiente(usados.reduce(function (m, x) { return x > m ? x : m; }, hoy));
+        }
+        // De qué estrategia copiar: la última anterior al mes elegido (o la más reciente).
+        function esFuente() {
+            var mes = mesDeInput(esEl('mes').value);
+            return estRows.filter(function (r) { return mes && r.mes < mes; })[0] || estRows[0] || null;
+        }
+        function esSyncCopy() {
+            var btn = document.getElementById('es-copy');
+            var src = estEditing === 'nuevo' ? esFuente() : null;
+            btn.hidden = !src;
+            if (src) btn.querySelector('span').textContent = 'Copiar de ' + mesTxt(src.mes);
+        }
+        function esErr(err, mes) {
+            if (err.code === '23505') return 'Ya hay una estrategia de ' + mesTxt(mes) + ' para este cliente. Ábrela desde la lista para editarla.';
+            if (err.code === '23514') return 'Escribe el objetivo del mes antes de publicar.';
+            return err.message;
+        }
+
+        function esPreview() {
+            var wrap = document.getElementById('es-prev-wrap');
+            wrap.hidden = !estEditing || !window.MotorEstrategia;
+            if (wrap.hidden) return;
+            var base = estEditing === 'nuevo' ? { status: 'borrador' } : (esFila(estEditing) || { status: 'borrador' });
+            var d = esDraft();
+            if (!d.mes) d.mes = base.mes || '';
+            MotorEstrategia.render(document.getElementById('es-prev'), Object.assign({}, base, d), { estado: true });
+        }
+        var esTimer = null;
+        function esPreviewSoon() { clearTimeout(esTimer); esTimer = setTimeout(esPreview, 180); }
+
+        function esRenderList() {
+            var list = document.getElementById('es-list');
+            if (!estRows.length) {
+                list.innerHTML = '<span class="hist-empty">Este cliente aún no tiene estrategias.</span>';
+                return;
+            }
+            var hoy = mesHoy(), prox = mesSiguiente(hoy);
+            list.innerHTML = estRows.map(function (r) {
+                var pub = r.status === 'publicado';
+                var tag = r.mes === hoy ? '<span class="es-tag">Este mes</span>' : (r.mes === prox ? '<span class="es-tag prox">Próximo</span>' : '');
+                return '<div class="hist-item rx-item es-item" data-id="' + esc(r.id) + '">' +
+                    '<button type="button" class="h-open rx-edit" title="Editar"><i class="fas fa-pen"></i> ' + esc(mesTxt(r.mes)) + tag + '</button>' +
+                    '<span class="h-status ' + (pub ? 'publicado' : 'borrador') + '">' + (pub ? 'Publicada' : 'Borrador') + '</span>' +
+                    '<span class="rx-when">' + esc(fecha(r.updated_at || r.created_at)) + '</span>' +
+                    '<button type="button" class="h-pub' + (pub ? ' des' : '') + '">' + (pub ? '<i class="fas fa-eye-slash"></i> Despublicar' : '<i class="fas fa-paper-plane"></i> Publicar') + '</button>' +
+                    '<button type="button" class="h-del" title="Eliminar" aria-label="Eliminar la estrategia de ' + esc(mesTxt(r.mes)) + '"><i class="fas fa-trash-can"></i></button>' +
+                '</div>';
+            }).join('');
+        }
+
+        function loadEsts() {
+            return window.MotorAuth.client.from('estrategias')
+                .select(EST_COLS)
+                .eq('profile_id', profileId)
+                .order('mes', { ascending: false })
+                .then(function (r) {
+                    var list = document.getElementById('es-list');
+                    if (r.error) {
+                        var falta = r.error.code === 'PGRST205' || r.error.code === '42P01';
+                        list.innerHTML = '<span class="hist-empty">' + (falta
+                            ? 'Falta crear la tabla de estrategias: ejecuta supabase/setup-estrategias.sql en el SQL Editor de Supabase.'
+                            : 'No se pudieron cargar las estrategias: ' + esc(r.error.message)) + '</span>';
+                        document.getElementById('es-new').disabled = falta;
+                        return;
+                    }
+                    estRows = r.data || [];
+                    esRenderList();
+                    if (estEditing) { esSyncCopy(); esPreview(); }
+                });
+        }
+
+        function esOpenForm(row) {
+            if (esCambios() && !confirm('Tienes cambios sin guardar en la estrategia abierta. ¿Descartarlos?')) return;
+            var form = document.getElementById('es-form');
+            estEditing = row ? row.id : 'nuevo';
+            document.getElementById('es-form-t').textContent = row ? 'Estrategia de ' + mesTxt(row.mes) : 'Nueva estrategia';
+            esEl('mes').value = (row ? row.mes : esMesLibre()).slice(0, 7);
+            EST_CAMPOS.forEach(function (c) { esEl(c).value = row ? (row[c] || '') : ''; });
+            rxMsg('es-form-msg', '');
+            rxMsg('es-msg', '');
+            form.hidden = false;
+            estInicial = esFoto();
+            esSyncCopy();
+            esPreview();
+            form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            esEl('objetivo').focus({ preventScroll: true });
+        }
+        function esCloseForm(forzar) {
+            if (!forzar && esCambios() && !confirm('¿Descartar los cambios sin guardar?')) return false;
+            estEditing = null;
+            estInicial = '';
+            document.getElementById('es-form').hidden = true;
+            esPreview();
+            return true;
+        }
+
+        function bindEsts(me) {
+            var form = document.getElementById('es-form');
+            document.getElementById('es-new').addEventListener('click', function () { esOpenForm(null); });
+            document.getElementById('es-cancel').addEventListener('click', function () { esCloseForm(false); });
+            form.addEventListener('input', esPreviewSoon);
+            form.addEventListener('change', function (e) {
+                if (e.target === esEl('mes')) esSyncCopy();
+                esPreviewSoon();
+            });
+            esEl('mes').addEventListener('input', esSyncCopy);
+
+            document.getElementById('es-copy').addEventListener('click', function () {
+                var src = esFuente();
+                if (!src) return;
+                var hay = EST_CAMPOS.some(function (c) { return esEl(c).value.trim(); });
+                if (hay && !confirm('¿Reemplazar lo que escribiste con la estrategia de ' + mesTxt(src.mes) + '?')) return;
+                EST_CAMPOS.forEach(function (c) { esEl(c).value = src[c] || ''; });
+                rxMsg('es-form-msg', 'Copiada de ' + mesTxt(src.mes) + '. Ajusta lo que cambie este mes.', 'ok');
+                esPreview();
+            });
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var d = esDraft();
+                if (!d.mes) { rxMsg('es-form-msg', 'Elige el mes de la estrategia (AAAA-MM).', 'err'); esEl('mes').focus(); return; }
+                if (!EST_CAMPOS.some(function (c) { return d[c].trim(); })) {
+                    rxMsg('es-form-msg', 'Escribe al menos el objetivo del mes.', 'err'); esEl('objetivo').focus(); return;
+                }
+                var row = estEditing === 'nuevo' ? null : esFila(estEditing);
+                if (row && row.status === 'publicado' && !d.objetivo.trim()) {
+                    rxMsg('es-form-msg', 'Esta estrategia está publicada y necesita el objetivo del mes. Escríbelo, o despublícala primero.', 'err');
+                    esEl('objetivo').focus();
+                    return;
+                }
+                var otra = estRows.filter(function (r) { return r.mes === d.mes && r.id !== estEditing; })[0];
+                if (otra) { rxMsg('es-form-msg', esErr({ code: '23505' }, d.mes), 'err'); esEl('mes').focus(); return; }
+
+                var btn = document.getElementById('es-save');
+                var nueva = !row;
+                var db = window.MotorAuth.client.from('estrategias');
+                var q = nueva
+                    ? db.insert(Object.assign({ profile_id: profileId, created_by: me.id, status: 'borrador' }, d))
+                    : db.update(d).eq('id', row.id);
+                btn.disabled = true;
+                q.then(function (r) {
+                    btn.disabled = false;
+                    if (r.error) { rxMsg('es-form-msg', 'No se pudo guardar: ' + esErr(r.error, d.mes), 'err'); return; }
+                    esCloseForm(true);
+                    rxMsg('es-msg', nueva
+                        ? 'Estrategia de ' + mesTxt(d.mes) + ' guardada como borrador. Publícala cuando quieras que el cliente la vea.'
+                        : 'Cambios guardados' + (row.status === 'publicado' ? ': el cliente ya ve la versión nueva.' : '.'), 'ok');
+                    loadEsts();
+                }, function () {
+                    btn.disabled = false;
+                    rxMsg('es-form-msg', 'No se pudo guardar: revisa tu conexión e intenta de nuevo.', 'err');
+                });
+            });
+
+            // Acciones de cada fila (delegadas: la lista se repinta en cada carga).
+            document.getElementById('es-list').addEventListener('click', function (e) {
+                var item = e.target.closest('.es-item');
+                if (!item) return;
+                var row = esFila(item.getAttribute('data-id'));
+                if (!row) return;
+                if (e.target.closest('.rx-edit')) { esOpenForm(row); return; }
+                var pubBtn = e.target.closest('.h-pub');
+                if (pubBtn) {
+                    var nuevo = row.status === 'publicado' ? 'borrador' : 'publicado';
+                    if (nuevo === 'publicado') {
+                        if (!String(row.objetivo || '').trim()) { rxMsg('es-msg', 'Escribe el objetivo del mes antes de publicar la estrategia de ' + mesTxt(row.mes) + '.', 'err'); return; }
+                        if (estEditing === row.id && esCambios()) { rxMsg('es-msg', 'Guarda primero los cambios de la estrategia de ' + mesTxt(row.mes) + '.', 'err'); return; }
+                        if (!confirm('¿Publicar la estrategia de ' + mesTxt(row.mes) + '? El cliente la verá en su panel.')) return;
+                    }
+                    pubBtn.disabled = true;
+                    window.MotorAuth.client.from('estrategias').update({ status: nuevo }).eq('id', row.id)
+                        .then(function (r) {
+                            pubBtn.disabled = false;
+                            if (r.error) { rxMsg('es-msg', 'No se pudo cambiar el estado: ' + esErr(r.error, row.mes), 'err'); return; }
+                            rxMsg('es-msg', nuevo === 'publicado'
+                                ? 'Publicada. El cliente ya ve la estrategia de ' + mesTxt(row.mes) + ' en su panel.'
+                                : 'La estrategia de ' + mesTxt(row.mes) + ' volvió a borrador: el cliente ya no la ve.', 'ok');
+                            loadEsts();
+                        });
+                    return;
+                }
+                if (e.target.closest('.h-del')) {
+                    if (!confirm('¿Eliminar la estrategia de ' + mesTxt(row.mes) + '? No se puede deshacer.')) return;
+                    window.MotorAuth.client.from('estrategias').delete().eq('id', row.id)
+                        .then(function (r) {
+                            if (r.error) { rxMsg('es-msg', 'No se pudo eliminar: ' + r.error.message, 'err'); return; }
+                            if (estEditing === row.id) esCloseForm(true);
+                            rxMsg('es-msg', 'Estrategia de ' + mesTxt(row.mes) + ' eliminada.', 'ok');
+                            loadEsts();
+                        });
+                }
+            });
+
+            // Una estrategia es texto largo: avisar antes de salir con cambios sin guardar.
+            window.addEventListener('beforeunload', function (e) {
+                if (esCambios()) { e.preventDefault(); e.returnValue = ''; }
+            });
+
+            loadEsts();
+        }
+
         /* ===== Init ===== */
         if (!window.MotorAuth) { fail('No se pudo cargar el sistema de acceso. Recarga la página.'); return; }
         if (!/^[0-9a-f-]{36}$/i.test(profileId)) { fail('Falta el usuario. Vuelve a Gestión y abre un perfil desde la tabla.'); return; }
@@ -887,6 +1207,7 @@
                         bindGenerator(p);
                         bindShots();
                         loadHistory();
+                        bindEsts(me);
                         bindRecs(me);
                     });
             });

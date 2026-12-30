@@ -1,0 +1,149 @@
+/* ============================================================================
+   Estrategia mensual de pauta (v1.0) — estilos de /assets/js/estrategia-render.js
+   Panel del cliente (pestaña «Estrategia») y vista previa en Gestión.
+   Las viñetas, pasos y frases destacadas vienen de recs.css (.rc-bullets,
+   .rc-steps, .rc-quote): esta hoja solo da el contexto (--c, párrafos).
+   ============================================================================ */
+
+.est {
+    position: relative;
+    margin-bottom: 22px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 18px;
+    background:
+        radial-gradient(120% 140% at 100% 0%, rgba(127, 216, 164, .08), transparent 55%),
+        radial-gradient(120% 160% at 0% 0%, rgba(89, 168, 196, .12), transparent 55%),
+        rgba(255, 255, 255, .025);
+    padding: 28px;
+    overflow: hidden;
+}
+.est::before {
+    content: '';
+    position: absolute; left: 0; right: 0; top: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(89, 168, 196, .9), rgba(127, 216, 164, .7), transparent);
+}
+
+.est-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 22px; }
+.est-eyebrow { font-size: .68rem; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #59a8c4; }
+.est-title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 800; line-height: 1.1;
+    text-transform: uppercase; letter-spacing: 1px; color: var(--text-primary);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+}
+.est-meta { color: var(--text-secondary); font-size: .8rem; }
+.est-flag {
+    font-family: var(--font-body); font-size: .66rem; font-weight: 700; letter-spacing: 1px;
+    padding: 4px 12px; border-radius: 50px;
+    background: rgba(230, 170, 50, .12); border: 1px solid rgba(230, 170, 50, .4); color: #ffce7a;
+}
+.est-vacia { color: var(--text-secondary); font-size: .9rem; margin: 0; }
+
+/* ---------- Secciones ---------- */
+.est-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.est-sec {
+    --c: #59a8c4;
+    grid-column: 1 / -1;
+    position: relative;
+    min-width: 0;
+    padding: 20px 22px 22px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    background: rgba(255, 255, 255, .02);
+}
+.est-sec::before {
+    content: '';
+    position: absolute; left: 22px; right: 22px; top: 0; height: 2px; border-radius: 0 0 2px 2px;
+    background: var(--c); opacity: .55;
+}
+/* Inversión y metas, lado a lado cuando están las dos. */
+.est-sec--presupuesto:has(+ .est-sec--metas),
+.est-sec--presupuesto + .est-sec--metas { grid-column: auto; }
+
+.est-sec-h {
+    margin: 0 0 16px;
+    display: flex; align-items: center; gap: 12px;
+    font-family: var(--font-heading); font-size: .95rem; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-primary);
+}
+.est-sec-ico {
+    width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: .8rem; color: var(--c);
+    border: 1px solid var(--c);
+    background: rgba(255, 255, 255, .03);
+    background: color-mix(in srgb, var(--c) 12%, transparent);
+}
+
+.est-txt > * + * { margin-top: 14px; }
+.est-txt p { margin: 0; color: #c4c9d0; font-size: .92rem; line-height: 1.75; overflow-wrap: anywhere; }
+.est-txt strong { color: var(--text-primary); }
+.est-obj p { color: var(--text-primary); font-size: 1.05rem; font-weight: 500; line-height: 1.65; }
+
+/* ---------- Inversión ---------- */
+.est-total { display: flex; flex-direction: column; gap: 2px; }
+.est-total-l { font-size: .66rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-secondary); }
+.est-total strong { font-family: var(--font-heading); font-size: clamp(1.4rem, 3vw, 1.8rem); font-weight: 800; color: var(--text-primary); overflow-wrap: anywhere; }
+.est-split {
+    display: flex; height: 12px; border-radius: 99px; overflow: hidden;
+    background: rgba(255, 255, 255, .06);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06);
+}
+.est-split span { display: block; height: 100%; background: var(--c); }
+.est-split span + span { box-shadow: inset 2px 0 0 #07090c; }
+.est-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.est-legend li { display: flex; align-items: baseline; gap: 10px; color: #c4c9d0; font-size: .88rem; }
+.est-legend-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex-shrink: 0; align-self: center; }
+.est-legend-n { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.est-legend-n small { color: var(--text-secondary); font-size: .78rem; }
+.est-legend strong { font-family: var(--font-heading); font-weight: 800; color: var(--text-primary); white-space: nowrap; }
+
+/* ---------- Metas ---------- */
+.est-kpis {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;
+}
+.est-kpis li {
+    display: flex; flex-direction: column; gap: 6px; min-width: 0;
+    padding: 14px 16px; border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .025);
+}
+.est-kpi-n { font-size: .66rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-secondary); overflow-wrap: anywhere; }
+.est-kpi-v { font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; line-height: 1.25; color: var(--text-primary); overflow-wrap: anywhere; }
+
+/* ---------- Calendario ---------- */
+.est-time { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.est-time li {
+    position: relative;
+    display: flex; flex-direction: column; gap: 3px;
+    padding: 0 0 18px 30px;
+    color: #c4c9d0; font-size: .9rem; line-height: 1.6;
+}
+.est-time li:last-child { padding-bottom: 0; }
+.est-time li::before {
+    content: '';
+    position: absolute; left: 6px; top: 16px; bottom: -2px; width: 2px;
+    background: linear-gradient(180deg, var(--c), rgba(255, 255, 255, .06));
+}
+.est-time li:last-child::before { display: none; }
+.est-time-dot {
+    position: absolute; left: 0; top: 5px;
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--c); background: #07090c;
+}
+.est-time strong { color: var(--text-primary); font-size: .92rem; }
+.est-time span:not(.est-time-dot) { overflow-wrap: anywhere; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 760px) {
+    .est { padding: 22px 16px; }
+    .est-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .est-sec--presupuesto + .est-sec--metas,
+    .est-sec--presupuesto:has(+ .est-sec--metas) { grid-column: 1 / -1; }
+    .est-sec { padding: 18px 16px 18px; }
+    .est-sec::before { left: 16px; right: 16px; }
+}
+@media (max-width: 480px) {
+    .est-kpis { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

@@ -12,6 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@400;700;800&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/assets/css/recs.css?v=1.0">
+    <link rel="stylesheet" href="/assets/css/estrategia.css?v=1.0">
     <style>
     .panel-wrap {
         max-width: 1080px;
@@ -190,6 +191,58 @@
     .crep-item .c-open:hover { text-decoration: underline; }
     #rep-view { margin-top: 16px; }
 
+    /* Pestañas del cliente: Estrategia (con las recomendaciones al final) e Informes */
+    .ptabs {
+        display: flex; gap: 6px;
+        padding: 6px; margin: 34px 0 18px;
+        border: 1px solid var(--glass-border); border-radius: 50px;
+        background: rgba(255, 255, 255, .03);
+        width: fit-content; max-width: 100%;
+    }
+    .ptab {
+        display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+        padding: 12px 26px; border-radius: 50px; border: 1px solid transparent;
+        background: none; color: var(--text-secondary); cursor: pointer;
+        font-family: var(--font-body); font-size: .82rem; font-weight: 700;
+        text-transform: uppercase; letter-spacing: 1px; white-space: nowrap;
+        transition: color .2s ease, background-color .2s ease, border-color .2s ease;
+    }
+    .ptab:hover { color: var(--text-primary); }
+    .ptab[aria-selected="true"] {
+        color: #fff; border-color: rgba(89, 168, 196, .45);
+        background: linear-gradient(135deg, rgba(89, 168, 196, .28), rgba(15, 57, 74, .7));
+    }
+    .ptab:focus-visible { outline: 2px solid #59a8c4; outline-offset: 2px; }
+    .ptab i { color: #59a8c4; }
+    .ptab[aria-selected="true"] i { color: #fff; }
+    .ptab-n {
+        min-width: 22px; padding: 2px 7px; border-radius: 50px;
+        background: rgba(255, 255, 255, .1); color: var(--text-primary);
+        font-size: .68rem; letter-spacing: 0;
+    }
+    .ptab-panel:focus-visible { outline: none; }
+    .ptab-loading { color: var(--text-secondary); font-size: .9rem; padding: 26px 4px; }
+    .ptab-loading i { color: #59a8c4; margin-right: 8px; }
+    .ptab-err { color: #ff9c92; font-size: .9rem; padding: 18px 4px; }
+
+    /* Meses de la estrategia */
+    .est-meses { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .est-mes {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 9px 16px; border-radius: 50px;
+        border: 1px solid var(--glass-border); background: rgba(255, 255, 255, .03);
+        color: var(--text-secondary); cursor: pointer;
+        font-family: var(--font-body); font-size: .78rem; font-weight: 600;
+        transition: all .2s ease;
+    }
+    .est-mes:hover { border-color: #59a8c4; color: var(--text-primary); }
+    .est-mes[aria-pressed="true"] { border-color: #59a8c4; background: rgba(89, 168, 196, .14); color: var(--text-primary); }
+    .est-mes small {
+        font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+        color: #7fd8a4;
+    }
+    .est-mes small.prox { color: #ffce7a; }
+
     /* Vista previa "Ver como" — solo la ve el superadmin, nunca el usuario */
     .viewas-bar {
         display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px;
@@ -249,6 +302,8 @@
         .panel-wrap { padding: 120px 16px 70px; }
         .panel-card { padding: 26px 20px; }
         .pend-roles { grid-template-columns: 1fr; }
+        .ptabs { width: 100%; }
+        .ptab { flex: 1 1 0; min-width: 0; padding: 12px 10px; }
     }
     </style>
 </head>
@@ -316,6 +371,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js" defer></script>
     <script src="/assets/js/report-render.js?v=1.2" defer></script>
     <script src="/assets/js/recs-render.js?v=1.0" defer></script>
+    <script src="/assets/js/estrategia-render.js?v=1.0" defer></script>
     <script>
     document.addEventListener('DOMContentLoaded', function () {
         'use strict';
@@ -459,12 +515,163 @@
                         '</div>' +
                     '</div>';
             }
-            // Las recomendaciones van justo debajo del plan, antes de los reportes,
-            // sin importar cuál de las dos consultas responda primero.
-            html += '<div id="recs-slot"></div>';
+            // Pestañas de la pauta: Estrategia (con las recomendaciones al final) e
+            // Informes. A un cliente sin plan de Marketing solo se le muestran
+            // cuando ya hay algo publicado para él (ver mostrarPauta).
+            var esMkt = !!(plan && plan.grupo === 'Marketing');
+            html +=
+                '<div id="pauta-wrap"' + (esMkt ? '' : ' hidden') + '>' +
+                    '<div class="ptabs" role="tablist" aria-label="Tu pauta con Motor">' +
+                        '<button type="button" class="ptab" role="tab" id="tab-estrategia" data-tab="estrategia" aria-controls="panel-estrategia" aria-selected="true">' +
+                            '<i class="fas fa-chess-knight" aria-hidden="true"></i> Estrategia</button>' +
+                        '<button type="button" class="ptab" role="tab" id="tab-informes" data-tab="informes" aria-controls="panel-informes" aria-selected="false" tabindex="-1">' +
+                            '<i class="fas fa-chart-column" aria-hidden="true"></i> Informes <span class="ptab-n" hidden></span></button>' +
+                    '</div>' +
+                    '<div class="ptab-panel" role="tabpanel" id="panel-estrategia" aria-labelledby="tab-estrategia" tabindex="0">' +
+                        '<div id="est-slot"><p class="ptab-loading"><i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>Cargando tu estrategia…</p></div>' +
+                        '<div id="recs-slot"></div>' +
+                    '</div>' +
+                    '<div class="ptab-panel" role="tabpanel" id="panel-informes" aria-labelledby="tab-informes" tabindex="0" hidden>' +
+                        '<div id="rep-slot"><p class="ptab-loading"><i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>Cargando tus informes…</p></div>' +
+                    '</div>' +
+                '</div>';
             show(html);
+            bindTabs();
+            loadEstrategias(p);
             loadRecs(p);
             loadClientReports(p);
+        }
+
+        function mostrarPauta() {
+            var w = document.getElementById('pauta-wrap');
+            if (w) w.hidden = false;
+        }
+
+        /* ---- Pestañas (patrón WAI-ARIA: flechas, Inicio y Fin las recorren) ---- */
+        function tabDeHash() {
+            var h = (window.location.hash || '').toLowerCase();
+            return h === '#informes' || h === '#reportes' ? 'informes' : 'estrategia';
+        }
+        function selectTab(nombre, foco) {
+            var tabs = content.querySelectorAll('.ptab');
+            if (!tabs.length) return;
+            tabs.forEach(function (t) {
+                var on = t.getAttribute('data-tab') === nombre;
+                t.setAttribute('aria-selected', on ? 'true' : 'false');
+                t.tabIndex = on ? 0 : -1;
+                document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+                if (on && foco) t.focus();
+            });
+        }
+        function bindTabs() {
+            var list = content.querySelector('.ptabs');
+            if (!list) return;
+            var tabs = Array.prototype.slice.call(list.querySelectorAll('.ptab'));
+            tabs.forEach(function (t, i) {
+                t.addEventListener('click', function () {
+                    var nombre = t.getAttribute('data-tab');
+                    selectTab(nombre, false);
+                    // La pestaña queda en la URL para poder compartirla o recargar.
+                    try {
+                        history.replaceState(null, '', window.location.pathname + window.location.search +
+                            (nombre === 'informes' ? '#informes' : ''));
+                    } catch (e) { /* no crítico */ }
+                });
+                t.addEventListener('keydown', function (e) {
+                    var j = null;
+                    if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+                    else if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+                    else if (e.key === 'Home') j = 0;
+                    else if (e.key === 'End') j = tabs.length - 1;
+                    if (j === null) return;
+                    e.preventDefault();
+                    tabs[j].click();
+                    tabs[j].focus();
+                });
+            });
+            selectTab(tabDeHash(), false);
+            window.addEventListener('hashchange', function () { selectTab(tabDeHash(), false); });
+        }
+
+        // La tabla aún no existe en la base (antes de correr el SQL): se trata
+        // como «sin contenido», no como un error del cliente.
+        function sinTabla(err) {
+            return !!err && (err.code === 'PGRST205' || err.code === '42P01');
+        }
+
+        /* Estrategias PUBLICADAS de este perfil, la más reciente primero. Mismo
+           criterio que reportes y recomendaciones: filtros explícitos para que la
+           vista previa del superadmin muestre lo mismo que ve el cliente. */
+        var EST_COLS = 'id, mes, objetivo, presupuesto, campanas, creativos, metas, calendario, status, created_at, updated_at';
+        function mesActual() {
+            var d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01';
+        }
+        function estVacia() {
+            return '<div class="panel-card empty-state">' +
+                '<i class="fas fa-chess-knight"></i>' +
+                '<h3>Tu estrategia del mes estará aquí</h3>' +
+                '<p>Cada mes te contamos qué vamos a hacer con tu pauta: el objetivo, la inversión, las campañas, los creativos y las metas. Cuando esté lista la verás en esta pestaña.</p>' +
+                '<div class="panel-actions">' +
+                    '<a class="panel-btn wa" href="' + WA + '" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Preguntar por mi estrategia</a>' +
+                '</div>' +
+            '</div>';
+        }
+        function loadEstrategias(p) {
+            var slot = document.getElementById('est-slot');
+            function error() {
+                slot.innerHTML = '<p class="ptab-err"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> No pudimos cargar tu estrategia. Recarga la página para intentarlo de nuevo.</p>';
+            }
+            window.MotorAuth.client.from('estrategias')
+                .select(EST_COLS)
+                .eq('profile_id', p.id)
+                .eq('status', 'publicado')
+                .order('mes', { ascending: false })
+                .then(function (r) {
+                    if (r.error && !sinTabla(r.error)) { error(); return; }
+                    var rows = (!r.error && r.data) ? r.data : [];
+                    if (!rows.length || !window.MotorEstrategia) { slot.innerHTML = estVacia(); return; }
+                    mostrarPauta();
+                    pintarEstrategias(slot, rows);
+                }, error);
+        }
+        function pintarEstrategias(slot, rows) {
+            var hoy = mesActual();
+            var prox = (function () {
+                var y = +hoy.slice(0, 4), m = +hoy.slice(5, 7) + 1;
+                if (m > 12) { m = 1; y++; }
+                return y + '-' + String(m).padStart(2, '0') + '-01';
+            })();
+            // El mes en curso; si no está, el último que ya empezó; si todos son
+            // futuros, el más cercano.
+            var actual = rows.filter(function (e) { return e.mes === hoy; })[0] ||
+                rows.filter(function (e) { return e.mes < hoy; })[0] ||
+                rows[rows.length - 1];
+            var chips = rows.length < 2 ? '' :
+                '<div class="est-meses" role="group" aria-label="Mes de la estrategia">' + rows.map(function (e) {
+                    var tag = e.mes === hoy ? '<small>Este mes</small>' : (e.mes === prox ? '<small class="prox">Próximo</small>' : '');
+                    return '<button type="button" class="est-mes" data-id="' + esc(e.id) + '" aria-pressed="' + (e === actual) + '">' +
+                        esc(MotorEstrategia.mesTexto(e.mes)) + tag + '</button>';
+                }).join('') + '</div>';
+            slot.innerHTML = chips + '<div id="est-view"></div>';
+            var view = document.getElementById('est-view');
+            function ver(e) {
+                try { MotorEstrategia.render(view, e); }
+                catch (err) {
+                    if (window.console) console.error('[estrategia] no se pudo pintar:', err);
+                    view.innerHTML = '<p class="ptab-err">No pudimos mostrar esta estrategia.</p>';
+                }
+            }
+            ver(actual);
+            slot.querySelectorAll('.est-mes').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var id = btn.getAttribute('data-id');
+                    var fila = rows.filter(function (e) { return String(e.id) === id; })[0];
+                    if (!fila) return;
+                    slot.querySelectorAll('.est-mes').forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+                    ver(fila);
+                });
+            });
         }
 
         /* Recomendaciones PUBLICADAS de este perfil (mismo criterio que los
@@ -480,6 +687,9 @@
                 .order('created_at', { ascending: true })
                 .then(function (r) {
                     if (r.error || !r.data || !r.data.length || !window.MotorRecs) return;
+                    mostrarPauta();
+                    // #recomendaciones (enlace directo) ya abre la pestaña Estrategia:
+                    // ver tabDeHash.
                     try {
                         MotorRecs.render(document.getElementById('recs-slot'), r.data, { wa: WA });
                     } catch (e) {
@@ -493,17 +703,33 @@
            previa del superadmin (que por RLS puede leer todo) muestre exactamente
            lo mismo que ve el cliente: una sola consulta para los dos casos. */
         function loadClientReports(p) {
+            var slot = document.getElementById('rep-slot');
+            function error() {
+                slot.innerHTML = '<p class="ptab-err"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> No pudimos cargar tus informes. Recarga la página para intentarlo de nuevo.</p>';
+            }
             window.MotorAuth.client.from('pauta_reports')
                 .select('id, periodo, created_at')
                 .eq('profile_id', p.id)
                 .eq('status', 'publicado')
                 .order('created_at', { ascending: false })
                 .then(function (r) {
-                    if (r.error || !r.data || !r.data.length) return;
+                    if (r.error) { error(); return; }
+                    if (!r.data || !r.data.length) {
+                        slot.innerHTML =
+                            '<div class="panel-card empty-state">' +
+                                '<i class="fas fa-chart-column"></i>' +
+                                '<h3>Aún no hay informes</h3>' +
+                                '<p>Cuando publiquemos el informe de resultados de tu pauta lo verás aquí, listo para imprimir o guardar en PDF.</p>' +
+                            '</div>';
+                        return;
+                    }
+                    mostrarPauta();
+                    var n = content.querySelector('#tab-informes .ptab-n');
+                    if (n) { n.textContent = r.data.length; n.hidden = false; }
                     var card = document.createElement('div');
                     card.className = 'panel-card';
                     card.innerHTML =
-                        '<h2 class="rep-card-t"><i class="fas fa-chart-column"></i> Mis reportes de pauta</h2>' +
+                        '<h2 class="rep-card-t"><i class="fas fa-chart-column"></i> Mis informes de pauta</h2>' +
                         '<div class="crep-list">' + r.data.map(function (rep) {
                             return '<div class="crep-item" data-id="' + esc(rep.id) + '">' +
                                 '<button type="button" class="c-open"><i class="fas fa-file-lines"></i> ' + esc(rep.periodo || 'Reporte') + '</button>' +
@@ -517,7 +743,8 @@
                             '</div>' +
                             '<div class="rep-shell" id="crep-shell"></div>' +
                         '</div>';
-                    content.appendChild(card);
+                    slot.innerHTML = '';
+                    slot.appendChild(card);
                     card.querySelectorAll('.c-open').forEach(function (btn) {
                         btn.addEventListener('click', function () {
                             var id = btn.closest('.crep-item').getAttribute('data-id');
@@ -548,7 +775,7 @@
                     card.querySelector('#crep-close').addEventListener('click', function () {
                         document.getElementById('rep-view').hidden = true;
                     });
-                });
+                }, error);
         }
 
         function renderEmpleado(p) {
@@ -640,8 +867,9 @@
         }
 
         // Avisos para el superadmin sobre lo que esta vista no muestra y por qué.
-        // r / rr = estados de sus reportes / recomendaciones (null si falló).
-        function previewHints(p, r, sinGuardar, rr) {
+        // r / rr / re = estados de sus reportes / recomendaciones / estrategias
+        // (null si falló).
+        function previewHints(p, r, sinGuardar, rr, re) {
             var hints = [];
             if (sinGuardar) {
                 hints.push({ icon: 'fa-triangle-exclamation', text: 'En Gestión dejaste cambios sin guardar en este usuario. Aquí ves lo que ya está guardado, no esos cambios.' });
@@ -677,6 +905,19 @@
                            '. Su panel no las muestra porque su rol no es Empresa.';
                 }
                 if (rmsg) hints.push({ icon: 'fa-lightbulb', text: rmsg });
+            }
+            var ests = (re && !re.error && re.data) ? re.data : [];
+            if (ests.length) {
+                var eb = ests.filter(function (x) { return x.status !== 'publicado'; }).length;
+                var emsg = '';
+                if (p.role === 'empresa') {
+                    if (eb === 1) emsg = 'Hay 1 estrategia en borrador que este cliente todavía no ve. Publícala desde «Gestionar usuario» para que aparezca aquí.';
+                    else if (eb > 1) emsg = 'Hay ' + eb + ' estrategias en borrador que este cliente todavía no ve. Publícalas desde «Gestionar usuario» para que aparezcan aquí.';
+                } else {
+                    emsg = 'Este usuario tiene ' + ests.length + (ests.length === 1 ? ' estrategia' : ' estrategias') +
+                           '. Su panel no las muestra porque su rol no es Empresa.';
+                }
+                if (emsg) hints.push({ icon: 'fa-chess-knight', text: emsg });
             }
             return hints;
         }
@@ -730,6 +971,8 @@
                 db.from('pauta_reports').select('status').eq('profile_id', id)
                     .then(function (r) { return r; }, function () { return null; }),
                 db.from('recomendaciones').select('status').eq('profile_id', id)
+                    .then(function (r) { return r; }, function () { return null; }),
+                db.from('estrategias').select('status').eq('profile_id', id)
                     .then(function (r) { return r; }, function () { return null; })
             ]).then(function (res) {
                 var pr = res[0];
@@ -752,7 +995,7 @@
                     }
                 } catch (e) { /* no crítico */ }
                 PREVIEW = true;
-                renderPreviewBar(pr.data, previewHints(pr.data, res[1], sinGuardar, res[2]));
+                renderPreviewBar(pr.data, previewHints(pr.data, res[1], sinGuardar, res[2], res[3]));
                 renderByRole(pr.data);
             }, function () {
                 fail('No pudimos cargar ese perfil para la vista previa. Revisa tu conexión e intenta de nuevo.');
