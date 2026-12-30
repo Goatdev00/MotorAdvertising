@@ -31,6 +31,10 @@
 
     /* ── API pública ─────────────────────────────────────────────────────── */
 
+    // Quién VE los accesos al CRM. Es solo visual: quien decide es el servidor
+    // (supabase/functions/_shared/crm-acceso.js). Mantener iguales los planes.
+    var PLANES_CRM = ['webs_elite', 'mkt_elite'];
+
     var _profileCache = null;   // solo se guarda un resultado EXITOSO
     var _profilePromise = null; // dedupe de llamadas concurrentes en vuelo
 
@@ -67,6 +71,16 @@
         signOut: function () {
             _profileCache = null;
             return client.auth.signOut();
+        },
+
+        planIncludesCrm: function (plan) {
+            return PLANES_CRM.indexOf(plan) !== -1;
+        },
+
+        canUseCrm: function (p) {
+            if (!p) return false;
+            if (p.role === 'superadmin') return true;
+            return p.role === 'empresa' && p.plan_status === 'activo' && MotorAuth.planIncludesCrm(p.plan);
         },
 
         getSession: function () {
@@ -179,8 +193,17 @@
             // "Ver planes" ya no va en este menú (pedido del usuario, 2026-12-04).
             MotorAuth.getProfile().then(function (r) {
                 var p = r && r.data;
-                if (!p || p.role !== 'superadmin') return;
                 var panel = document.getElementById('nav-profile-panel');
+                // CRM: queda debajo de "Mi panel" (y de "Correo", que se inserta después).
+                if (MotorAuth.canUseCrm(p) && panel && panel.parentNode === menu && !document.getElementById('nav-profile-crm')) {
+                    var crm = document.createElement('a');
+                    crm.href = '/paginas/crm/';
+                    crm.className = 'nav-profile-item';
+                    crm.id = 'nav-profile-crm';
+                    crm.innerHTML = '<i class="fas fa-comments"></i> CRM y WhatsApp';
+                    panel.insertAdjacentElement('afterend', crm);
+                }
+                if (!p || p.role !== 'superadmin') return;
                 if (panel) panel.setAttribute('href', '/paginas/gestion/');
                 if (panel && panel.parentNode === menu && !document.getElementById('nav-profile-correo')) {
                     var correo = document.createElement('a');

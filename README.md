@@ -41,6 +41,7 @@ Sitio web oficial de **Motor Advertising**, agencia de crecimiento digital (perf
 │   ├── pauta/              # Dashboard de paid media (React vía CDN — ver REFACTOR.md F3)
 │   ├── planes/             # 💳 Planes Inicial / Crecimiento / Elite
 │   ├── login/              # 🔐 Iniciar sesión / crear cuenta (Google + email)
+│   ├── crm/                # 💬 Entrada al CRM con la cuenta de la web (según el plan)
 │   ├── creacion-de-cuenta/ # Onboarding de clientes de pauta
 │   ├── propuesta*/         # Propuestas comerciales por cliente (noindex)
 │   └── reporte*/           # Reportes de clientes (noindex)
@@ -88,6 +89,13 @@ El botón "Elegir plan" abre WhatsApp y guarda el plan elegido en `localStorage`
 3. **Email**: el registro por email usa la plantilla de confirmación de Supabase; personalizable en *Authentication → Email Templates*.
 
 > Sin el paso 1, el botón "Continuar con Google" devolverá `provider is not enabled`. El registro por email funciona sin configuración extra.
+
+### CRM (`/paginas/crm/`)
+Los clientes entran a `app.motoradvertising.co` (repo `Motor-CRM`) con su cuenta de la web, sin otra contraseña.
+- **Quién entra:** superadmin, y empresas con plan **activo** Webs Elite o Marketing Elite. La regla está en `supabase/functions/_shared/crm-acceso.js`; `assets/js/auth.js` tiene una copia solo para mostrar los botones.
+- `crm-acceso` firma un ticket de 60 segundos y la página lo envía por POST al CRM. `crm-estado` responde al servidor del CRM qué planes siguen vigentes: al pausar o cancelar un plan, el cliente pierde el acceso en unos 5 minutos.
+- Necesita el secret `CRM_SSO_SECRET` (mínimo 32 caracteres) en Supabase, con el mismo valor que en Railway.
+- Desplegar: `supabase functions deploy crm-acceso --use-api` y `supabase functions deploy crm-estado --use-api`.
 
 ### Formularios → correo
 - Modal del home (empresa/profesional) y onboarding de `creacion-de-cuenta` hacen POST a la Edge Function con la publishable key.

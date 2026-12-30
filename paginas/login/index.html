@@ -332,10 +332,15 @@
 
     <script src="/script.js?v=7.0" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="/assets/js/auth.js?v=1.5" defer></script>
+    <script src="/assets/js/auth.js?v=1.6" defer></script>
     <script>
     document.addEventListener('DOMContentLoaded', function () {
         'use strict';
+
+        // A dónde ir al entrar. Lista cerrada: ?ir= nunca lleva a otra dirección.
+        var DESTINOS = { crm: '/paginas/crm/' };
+        var ir = new URLSearchParams(window.location.search).get('ir');
+        var destino = Object.prototype.hasOwnProperty.call(DESTINOS, ir) ? DESTINOS[ir] : '/paginas/perfil/';
 
         var tabLogin = document.getElementById('tab-login');
         var tabSignup = document.getElementById('tab-signup');
@@ -385,7 +390,7 @@
         // Si ya hay sesión, ir directo al panel.
         window.MotorAuth.getSession().then(function (res) {
             if (res && res.data && res.data.session) {
-                window.location.replace('/paginas/perfil/');
+                window.location.replace(destino);
             }
         });
 
@@ -402,7 +407,7 @@
 
         /* Google — signInWithOAuth resuelve con {data,error}, nunca rechaza */
         document.getElementById('btn-google').addEventListener('click', function () {
-            window.MotorAuth.signInWithGoogle('/paginas/perfil/').then(function (res) {
+            window.MotorAuth.signInWithGoogle(destino).then(function (res) {
                 if (res && res.error) {
                     var m = /provider is not enabled/i.test(res.error.message || '')
                         ? 'El acceso con Google aún no está habilitado. Usa tu correo o intenta más tarde.'
@@ -427,7 +432,7 @@
             window.MotorAuth.signInEmail(email, pass).then(function (res) {
                 if (res.error) { setMsg(msg, friendlyError(res.error), 'error'); btn.disabled = false; return; }
                 setMsg(msg, '¡Listo! Entrando…', 'ok');
-                window.location.href = '/paginas/perfil/';
+                window.location.href = destino;
             }).catch(function (err) {
                 setMsg(msg, friendlyError(err), 'error');
                 btn.disabled = false;
@@ -466,7 +471,7 @@
                     btn.disabled = false;
                 } else {
                     setMsg(msg, '¡Cuenta creada! Entrando…', 'ok');
-                    window.location.href = '/paginas/perfil/';
+                    window.location.href = destino;
                 }
             }).catch(function (err) {
                 setMsg(msg, friendlyError(err), 'error');

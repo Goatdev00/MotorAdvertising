@@ -4,6 +4,7 @@ Disallow: /paginas/propuesta
 Disallow: /paginas/reporte
 Disallow: /paginas/creacion-de-cuenta/
 Disallow: /paginas/login/
+Disallow: /paginas/crm/
 Disallow: /admin/
 
 Sitemap: https://motoradvertising.co/sitemap.xml

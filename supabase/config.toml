@@ -35,3 +35,13 @@ verify_jwt = false
 # CORREO_PROGRAMADOR_SECRETO (cabecera x-programador-secreto).
 [functions.correo-programador]
 verify_jwt = false
+
+# Entrada al CRM con la cuenta de la web: exige sesion valida y la funcion lee
+# rol y plan de la base antes de firmar el ticket.
+[functions.crm-acceso]
+verify_jwt = true
+
+# El servidor del CRM pregunta que planes siguen vigentes. No hay sesion de
+# usuario, asi que NO exige JWT de Supabase: la protege la firma con CRM_SSO_SECRET.
+[functions.crm-estado]
+verify_jwt = false

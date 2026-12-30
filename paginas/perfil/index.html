@@ -367,7 +367,7 @@
 
     <script src="/script.js?v=7.0" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="/assets/js/auth.js?v=1.5" defer></script>
+    <script src="/assets/js/auth.js?v=1.6" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js" defer></script>
     <script src="/assets/js/report-render.js?v=1.2" defer></script>
     <script src="/assets/js/recs-render.js?v=1.0" defer></script>
@@ -480,6 +480,29 @@
             });
         }
 
+        /* Acceso al CRM según el plan. En la vista previa se ve igual, pero el
+           superadmin no entra al CRM en nombre del cliente. */
+        function crmCard(p) {
+            var boton, texto;
+            if (window.MotorAuth.canUseCrm(p)) {
+                texto = 'Atiende tus chats, leads y seguimientos en un solo lugar. Entras con esta misma cuenta.';
+                boton = PREVIEW
+                    ? '<button type="button" class="panel-btn primary" disabled title="Vista previa: solo el cliente entra a su CRM"><i class="fas fa-comments"></i> Abrir CRM</button>'
+                    : '<a class="panel-btn primary" href="/paginas/crm/" target="_blank" rel="noopener"><i class="fas fa-comments"></i> Abrir CRM</a>';
+            } else if (window.MotorAuth.planIncludesCrm(p.plan)) {
+                texto = 'Tu plan incluye el CRM. Podrás entrar cuando tu suscripción esté activa.';
+                boton = '<a class="panel-btn wa" href="' + WA + '" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Hablar con Motor</a>';
+            } else {
+                texto = 'Atiende tus chats, leads y seguimientos en un solo lugar. Disponible en los planes Elite.';
+                boton = '<a class="panel-btn" href="/paginas/planes/"><i class="fas fa-layer-group"></i> Ver planes</a>';
+            }
+            return '<div class="panel-card" id="crm-card">' +
+                '<div class="plan-head"><div><h3>CRM y WhatsApp</h3></div></div>' +
+                '<p style="color:var(--text-secondary);font-size:.92rem;line-height:1.6">' + texto + '</p>' +
+                '<div class="panel-actions">' + boton + '</div>' +
+            '</div>';
+        }
+
         function renderEmpresa(p) {
             var plan = p.plan && PLANS[p.plan];
             var html = '<p class="panel-eyebrow">Panel de cliente</p>' +
@@ -515,6 +538,7 @@
                         '</div>' +
                     '</div>';
             }
+            html += crmCard(p);
             // Pestañas de la pauta: Estrategia (con las recomendaciones al final) e
             // Informes. A un cliente sin plan de Marketing solo se le muestran
             // cuando ya hay algo publicado para él (ver mostrarPauta).

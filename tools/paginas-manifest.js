@@ -30,7 +30,7 @@ const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'paginas', 'gestion', 'paginas.json');
 const REPO = 'Goatdev00/MotorAdvertising';
 const CON_VERSIONES = ['propuestas', 'reportes'];
-const CUENTA = ['login', 'creacion-de-cuenta', 'perfil'];
+const CUENTA = ['login', 'creacion-de-cuenta', 'perfil', 'crm'];
 
 function git(args) {
     return execFileSync('git', ['-c', 'core.quotepath=off'].concat(args), { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
