@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/assets/css/recs.css?v=1.0">
     <link rel="stylesheet" href="/assets/css/estrategia.css?v=2.2">
+    <link rel="stylesheet" href="/assets/css/equipo.css?v=1.0">
     <style>
     .usr-wrap { max-width: 1100px; margin: 0 auto; padding: 140px 24px 90px; min-height: 80vh; }
     .usr-eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #59a8c4; margin-bottom: 10px; }
@@ -563,6 +564,9 @@
                 </div>
             </div>
 
+            <!-- Empleado: clientes, links, tareas y entregas. Cliente: lo que el equipo subió para él. -->
+            <div id="usr-equipo" hidden></div>
+
             <div id="report-area">
                 <div class="rep-toolbar">
                     <button type="button" class="rep-tool" id="rep-print"><i class="fas fa-print"></i> Imprimir / Guardar PDF</button>
@@ -584,6 +588,7 @@
     <script src="/assets/js/report-render.js?v=1.2" defer></script>
     <script src="/assets/js/recs-render.js?v=1.0" defer></script>
     <script src="/assets/js/estrategia-render.js?v=2.2" defer></script>
+    <script src="/assets/js/equipo.js?v=1.0" defer></script>
     <script>
     document.addEventListener('DOMContentLoaded', function () {
         'use strict';
@@ -1638,6 +1643,15 @@
                         var p = pr.data;
                         loading.hidden = true;
                         content.hidden = false;
+                        // Un empleado no es un cliente: en vez de estrategia, recomendaciones y
+                        // reportes, su ficha tiene sus clientes, links, tareas y entregas.
+                        var esEmpleado = p.role === 'empleado';
+                        if (esEmpleado) {
+                            ['es-card', 'rx-card', 'rep-card', 'report-area'].forEach(function (id) {
+                                var c = document.getElementById(id);
+                                c.parentNode.removeChild(c);
+                            });
+                        }
                         bindSecciones();
                         document.getElementById('usr-name').textContent = p.full_name || '(sin nombre)';
                         document.getElementById('usr-email').textContent = p.email;
@@ -1655,10 +1669,16 @@
                             (window.MotorAuth.planesDe(p).map(function (x) {
                                 return '<span class="usr-chip">' + (x.grupo === 'mkt' ? 'Marketing' : 'Web') + ': <strong>' +
                                     esc((PLANES[x.plan] || x.plan) + ' · ' + (ESTADOS[x.status] || x.status)) + '</strong></span>';
-                            }).join('') || '<span class="usr-chip">Plan: <strong>— sin plan —</strong></span>') +
+                            }).join('') || (esEmpleado ? '' : '<span class="usr-chip">Plan: <strong>— sin plan —</strong></span>')) +
                             '<span class="usr-chip">Registro: <strong>' + esc(fecha(p.created_at)) + '</strong></span>' +
                             (p.requested_role ? '<span class="usr-chip">Solicitó: <strong>' + esc(p.requested_role) + '</strong></span>' : '') +
                             (p.notes ? '<span class="usr-chip">Notas: <strong>' + esc(p.notes) + '</strong></span>' : '');
+                        var equipo = document.getElementById('usr-equipo');
+                        if (window.MotorEquipo && (esEmpleado || p.role === 'empresa')) {
+                            equipo.hidden = false;
+                            window.MotorEquipo[esEmpleado ? 'ficha' : 'archivos'](equipo, p, { db: window.MotorAuth.client });
+                        }
+                        if (esEmpleado) return;
                         bindGenerator(p);
                         bindShots();
                         loadHistory();

@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/assets/css/recs.css?v=1.0">
     <link rel="stylesheet" href="/assets/css/estrategia.css?v=2.2">
+    <link rel="stylesheet" href="/assets/css/equipo.css?v=1.0">
     <link rel="stylesheet" href="/assets/css/estrategia-notas.css?v=1.0">
     <style>
     .panel-wrap {
@@ -442,6 +443,7 @@
     <script src="/assets/js/report-render.js?v=1.2" defer></script>
     <script src="/assets/js/recs-render.js?v=1.0" defer></script>
     <script src="/assets/js/estrategia-render.js?v=2.2" defer></script>
+    <script src="/assets/js/equipo.js?v=1.0" defer></script>
     <script src="/assets/js/estrategia-notas.js?v=1.0" defer></script>
     <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -957,22 +959,20 @@
                 }, error);
         }
 
+        // Panel del empleado: tareas, entregas y los links que Motor le comparte.
+        // Todo sale de la función equipo_panel, que solo devuelve lo suyo.
         function renderEmpleado(p) {
             show(
                 '<p class="panel-eyebrow">Panel de equipo</p>' +
                 '<h1 class="panel-title">Hola, ' + firstName(p) + '</h1>' +
-                '<p class="panel-sub">Bienvenido al equipo de Motor Advertising.</p>' +
-                '<div class="panel-card">' +
-                    '<div class="mods-grid">' +
-                        '<div class="mod-card"><i class="fas fa-circle-check"></i><span>Cuenta de empleado activa</span></div>' +
-                        '<div class="mod-card"><i class="fas fa-circle-check"></i><span>Correo: ' + esc(p.email) + '</span></div>' +
-                    '</div>' +
-                    '<div class="panel-actions">' +
-                        '<a class="panel-btn wa" href="' + WA + '" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Canal del equipo</a>' +
-                        '<a class="panel-btn" href="/paginas/services/"><i class="fas fa-briefcase"></i> Servicios</a>' +
-                    '</div>' +
+                '<p class="panel-sub">Tus tareas, tus entregas y los links que Motor Advertising comparte contigo.</p>' +
+                '<div id="equipo-panel"></div>' +
+                '<div class="panel-actions">' +
+                    '<a class="panel-btn wa" href="' + WA + '" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Escribir a Motor</a>' +
                 '</div>'
             );
+            if (!window.MotorEquipo) { fail('No se pudo cargar tu panel. Revisa tu conexión.'); return; }
+            window.MotorEquipo.panel(document.getElementById('equipo-panel'), p, { db: window.MotorAuth.client, previa: PREVIEW });
         }
 
         function renderAdmin(p) {

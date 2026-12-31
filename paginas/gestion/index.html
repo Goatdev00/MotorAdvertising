@@ -155,6 +155,17 @@
         /* Con sitio de sobra, el selector de rol deja de recortar "Pendiente" / "Superadmin". */
         .adm-table td.c-rol { min-width: 150px; }
     }
+    .u-revisar {
+        display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 3px 11px; border-radius: 50px;
+        border: 1px solid rgba(230,170,50,.4); background: rgba(230,170,50,.12);
+        color: #ffce7a; font-size: .7rem; font-weight: 700; text-decoration: none;
+    }
+    .u-revisar:hover { border-color: #ffce7a; }
+    /* Un empleado no lleva planes (salvo que tenga uno guardado, para poder quitarlo). */
+    .pl-no { display: none; color: var(--text-secondary); font-size: .8rem; }
+    tr.es-empleado .pl-slot { display: none; }
+    tr.es-empleado .pl-no { display: block; }
+    .nu-field[hidden] { display: none; }
     .adm-user a.u-name { text-decoration: none; }
     .adm-user a.u-name:hover { color: #59a8c4; }
 
@@ -717,7 +728,7 @@
                     '<td>' + fecha(r.created_at) + '</td>' +
                     '<td>' + solicito + '</td>' +
                     '<td class="c-rol">' + rolCell + '</td>' +
-                    '<td class="c-planes">' + planSlot(r, 'mkt') + planSlot(r, 'web') + '</td>' +
+                    '<td class="c-planes">' + planSlot(r, 'mkt') + planSlot(r, 'web') + '<span class="pl-no">No aplica: es del equipo</span></td>' +
                     '<td class="c-notas"><input type="text" data-f="notes" value="' + esc(r.notes || '') + '" placeholder="Notas internas…"></td>' +
                     '<td style="white-space:nowrap">' + eye +
                         '<a class="adm-view" href="' + esc(perfilUrl) + '"><i class="fas fa-user"></i> Perfil</a>' +
@@ -745,7 +756,35 @@
             }
         }
 
+        // Sin planes a la vista mientras el rol elegido sea Empleado.
+        function sinPlanes(tr) {
+            var rol = tr.querySelector('[data-f="role"]');
+            var tienePlan = ['mkt', 'web'].some(function (g) { return tr.querySelector('[data-f="plan_' + g + '"]').value; });
+            tr.classList.toggle('es-empleado', !!rol && rol.value === 'empleado' && !tienePlan);
+        }
+
+        // Entregas del equipo que faltan por revisar: aviso en la fila de cada
+        // empleado. Si la consulta falla, simplemente no hay aviso.
+        function avisarEntregas() {
+            window.MotorAuth.client.from('equipo_enlaces').select('empleado_id')
+                .eq('es_entrega', true).eq('estado', 'por_revisar')
+                .then(function (r) {
+                    tbody.querySelectorAll('.u-revisar').forEach(function (a) { a.remove(); });
+                    if (r.error || !r.data) return;
+                    var n = {};
+                    r.data.forEach(function (x) { if (x.empleado_id) n[x.empleado_id] = (n[x.empleado_id] || 0) + 1; });
+                    Object.keys(n).forEach(function (id) {
+                        var td = tbody.querySelector('tr[data-id="' + id + '"] .adm-user');
+                        if (td) td.insertAdjacentHTML('beforeend', '<a class="u-revisar" href="/paginas/gestion/usuario/?id=' + encodeURIComponent(id) + '#entregas">' +
+                            '<i class="fas fa-cloud-arrow-up" aria-hidden="true"></i> ' + n[id] + ' por revisar</a>');
+                    });
+                }, function () { /* sin aviso */ });
+        }
+
         function bindRow(tr) {
+            var rolSel = tr.querySelector('[data-f="role"]');
+            if (rolSel) rolSel.addEventListener('change', function () { sinPlanes(tr); });
+            sinPlanes(tr);
             ['mkt', 'web'].forEach(function (g) {
                 tr.querySelector('[data-f="plan_' + g + '"]').addEventListener('change', function () { planEnPendiente(tr, g); fechasAuto(tr, g, 'plan'); });
                 tr.querySelector('[data-f="plan_' + g + '_status"]').addEventListener('change', function () { fechasAuto(tr, g, 'estado'); });
@@ -785,6 +824,7 @@
                                 ['mkt', 'web'].forEach(function (g) {
                                     tr.querySelector('.pl-slot[data-g="' + g + '"] .pl-fechas').hidden = !tr.querySelector('[data-f="plan_' + g + '"]').value;
                                 });
+                                sinPlanes(tr);
                                 tr.removeAttribute('data-auto');
                                 tr.querySelectorAll('[data-hoy]').forEach(function (el) { el.removeAttribute('data-hoy'); });
                                 renderStats();
@@ -905,6 +945,7 @@
                     content.hidden = false;
                     renderStats();
                     buildRows();
+                    avisarEntregas();
                     cargarNotas();
                 });
         }
@@ -942,6 +983,17 @@
             return Promise.resolve('No se pudo conectar con el servidor. Revisa tu conexión y pulsa «Actualizar» para ver si se creó.');
         }
 
+        // Al crear un empleado no se piden planes.
+        function nuPlanes() {
+            var empleado = document.getElementById('nu-rol').value === 'empleado';
+            ['nu-plan-mkt', 'nu-estado-mkt', 'nu-plan-web', 'nu-estado-web'].forEach(function (id) {
+                document.getElementById(id).closest('.nu-field').hidden = empleado;
+            });
+            return empleado;
+        }
+        document.getElementById('nu-rol').addEventListener('change', nuPlanes);
+        nuForm.addEventListener('reset', function () { setTimeout(nuPlanes, 0); });   // el rol cambia después del evento
+
         nuAbrir.addEventListener('click', function () { nuMostrar(nuForm.hidden); });
         document.getElementById('nu-cancelar').addEventListener('click', function () {
             nuForm.reset();
@@ -971,6 +1023,10 @@
                 plan_web_status: document.getElementById('nu-estado-web').value,
                 notes: document.getElementById('nu-notas').value.trim()
             };
+            if (nuPlanes()) {
+                body.plan_mkt = body.plan_web = null;
+                body.plan_mkt_status = body.plan_web_status = 'sin_plan';
+            }
             nuBtn.disabled = true;
             nuBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> Creando…';
             nuSetMsg('');
