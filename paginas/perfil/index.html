@@ -125,7 +125,27 @@
     }
     .plan-head .plan-precio { color: #59a8c4; font-weight: 600; font-size: .92rem; }
 
-    .mods-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-top: 8px; }
+    /* Lo que incluye el plan: contraído por defecto */
+    .mods-toggle {
+        display: flex; align-items: center; gap: 12px; width: 100%;
+        padding: 14px 18px; border-radius: 12px; cursor: pointer; text-align: left;
+        border: 1px solid var(--glass-border); background: rgba(255,255,255,.03);
+        color: var(--text-primary); font-family: var(--font-body); font-size: .8rem; font-weight: 600;
+        text-transform: uppercase; letter-spacing: .5px;
+        transition: border-color .2s ease;
+    }
+    .mods-toggle:hover { border-color: rgba(89,168,196,.5); }
+    .mods-toggle:focus-visible { outline: 2px solid #59a8c4; outline-offset: 3px; }
+    .mods-toggle > .fa-list-check { color: #7fd8a4; }
+    .mods-n {
+        padding: 2px 9px; border-radius: 50px;
+        background: rgba(255,255,255,.06); color: var(--text-secondary);
+        font-size: .7rem; letter-spacing: 0;
+    }
+    .mods-chev { margin-left: auto; color: var(--text-secondary); font-size: .75rem; transition: transform .2s ease; }
+    .mods-toggle[aria-expanded="true"] .mods-chev { transform: rotate(180deg); }
+    .mods-grid[hidden] { display: none; }
+    .mods-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-top: 14px; }
     .mod-card {
         display: flex; align-items: center; gap: 12px;
         border: 1px solid var(--glass-border);
@@ -151,7 +171,38 @@
         transition: all .25s ease;
     }
     .panel-btn:hover { border-color: var(--accent-color); box-shadow: 0 0 16px var(--accent-glow); transform: translateY(-2px); }
-    .panel-btn.primary { background: linear-gradient(135deg, var(--accent-color), #0e7490); border-color: transparent; color: #fff; }
+    .panel-btn.primary { background: var(--accent-color); border-color: rgba(89,168,196,.5); color: #fff; }
+    .panel-btn.primary:hover { background: #14495e; border-color: #59a8c4; box-shadow: none; }
+    .panel-btn:disabled { cursor: not-allowed; opacity: .55; transform: none; box-shadow: none; }
+    .panel-btn.primary:disabled:hover { background: var(--accent-color); border-color: rgba(89,168,196,.5); }
+    .panel-btn .fa-arrow-up-right-from-square { font-size: .72rem; opacity: .8; }
+
+    /* Tarjeta del plan, centrada */
+    .plan-card { text-align: center; }
+    .plan-card .plan-head { flex-direction: column; justify-content: center; gap: 12px; }
+    .plan-card .mods-toggle { display: inline-flex; width: auto; }
+    .plan-card .mods-chev { margin-left: 4px; }
+    .plan-card .mods-grid { display: flex; flex-wrap: wrap; justify-content: center; text-align: left; }
+    .plan-card .mods-grid[hidden] { display: none; }
+    .plan-card .mod-card { flex: 0 1 260px; }
+    .plan-card .panel-actions { justify-content: center; }
+    @media (max-width: 600px) { .plan-card .mod-card { flex-basis: 100%; } }
+
+    /* Acceso al CRM, centrado */
+    .crm-card { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+    .crm-ico {
+        width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.25rem; color: #59a8c4;
+        border: 1px solid rgba(89,168,196,.4); background: rgba(89,168,196,.1);
+    }
+    .crm-txt { max-width: 560px; }
+    .crm-txt h3 {
+        font-family: var(--font-heading); font-size: 1.3rem; text-transform: uppercase; letter-spacing: 1px;
+        color: var(--text-primary); margin: 0 0 6px;
+    }
+    .crm-txt p { color: var(--text-secondary); font-size: .9rem; line-height: 1.6; margin: 0; }
+    .crm-act { margin-top: 6px; }
     .panel-btn.wa { background: linear-gradient(135deg, #1eae54, #25d366); border-color: transparent; color: #fff; }
 
     .empty-state { text-align: center; padding: 40px 20px; }
@@ -487,8 +538,8 @@
             if (window.MotorAuth.canUseCrm(p)) {
                 texto = 'Atiende tus chats, leads y seguimientos en un solo lugar. Entras con esta misma cuenta.';
                 boton = PREVIEW
-                    ? '<button type="button" class="panel-btn primary" disabled title="Vista previa: solo el cliente entra a su CRM"><i class="fas fa-comments"></i> Abrir CRM</button>'
-                    : '<a class="panel-btn primary" href="/paginas/crm/" target="_blank" rel="noopener"><i class="fas fa-comments"></i> Abrir CRM</a>';
+                    ? '<button type="button" class="panel-btn primary" disabled title="Vista previa: solo el cliente entra a su CRM">Abrir CRM <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></button>'
+                    : '<a class="panel-btn primary" href="/paginas/crm/" target="_blank" rel="noopener">Abrir CRM <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>';
             } else if (window.MotorAuth.planIncludesCrm(p.plan)) {
                 texto = 'Tu plan incluye el CRM. Podrás entrar cuando tu suscripción esté activa.';
                 boton = '<a class="panel-btn wa" href="' + WA + '" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Hablar con Motor</a>';
@@ -496,10 +547,10 @@
                 texto = 'Atiende tus chats, leads y seguimientos en un solo lugar. Disponible en los planes Elite.';
                 boton = '<a class="panel-btn" href="/paginas/planes/"><i class="fas fa-layer-group"></i> Ver planes</a>';
             }
-            return '<div class="panel-card" id="crm-card">' +
-                '<div class="plan-head"><div><h3>CRM</h3></div></div>' +
-                '<p style="color:var(--text-secondary);font-size:.92rem;line-height:1.6">' + texto + '</p>' +
-                '<div class="panel-actions">' + boton + '</div>' +
+            return '<div class="panel-card crm-card" id="crm-card">' +
+                '<span class="crm-ico" aria-hidden="true"><i class="fas fa-comments"></i></span>' +
+                '<div class="crm-txt"><h3>CRM</h3><p>' + texto + '</p></div>' +
+                '<div class="crm-act">' + boton + '</div>' +
             '</div>';
         }
 
@@ -514,12 +565,17 @@
                     return '<div class="mod-card"><i class="fas fa-circle-check"></i><span>' + esc(f) + '</span></div>';
                 }).join('');
                 html +=
-                    '<div class="panel-card">' +
+                    '<div class="panel-card plan-card">' +
                         '<div class="plan-head">' +
                             '<div><h3>' + esc(plan.nombre) + '</h3><span class="plan-precio">' + esc(plan.precio) + '</span></div>' +
                             '<span class="chip chip-' + esc(p.plan_status) + '">' + esc(STATUS_LABEL[p.plan_status] || p.plan_status) + '</span>' +
                         '</div>' +
-                        '<div class="mods-grid">' + mods + '</div>' +
+                        '<button type="button" class="mods-toggle" id="mods-toggle" aria-expanded="false" aria-controls="plan-mods">' +
+                            '<i class="fas fa-list-check" aria-hidden="true"></i><span>Lo que incluye tu plan</span>' +
+                            '<span class="mods-n">' + plan.features.length + '</span>' +
+                            '<i class="fas fa-chevron-down mods-chev" aria-hidden="true"></i>' +
+                        '</button>' +
+                        '<div class="mods-grid" id="plan-mods" hidden>' + mods + '</div>' +
                         '<div class="panel-actions">' +
                             '<a class="panel-btn wa" href="' + WA + '" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Soporte</a>' +
                             '<a class="panel-btn" href="/paginas/planes/"><i class="fas fa-layer-group"></i> Cambiar de plan</a>' +
@@ -560,10 +616,22 @@
                     '</div>' +
                 '</div>';
             show(html);
+            bindMods();
             bindTabs();
             loadEstrategias(p);
             loadRecs(p);
             loadClientReports(p);
+        }
+
+        // Lo que incluye el plan: empieza contraído y se abre con su botón.
+        function bindMods() {
+            var b = document.getElementById('mods-toggle');
+            if (!b) return;
+            b.addEventListener('click', function () {
+                var abrir = b.getAttribute('aria-expanded') !== 'true';
+                b.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+                document.getElementById('plan-mods').hidden = !abrir;
+            });
         }
 
         function mostrarPauta() {
