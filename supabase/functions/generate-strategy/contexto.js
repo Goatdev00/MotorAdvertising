@@ -178,6 +178,25 @@ function pct(v) {
   return Math.round(n * 10) / 10;
 }
 
+// Resumen ejecutivo: introducción y cuatro bloques con título, texto y puntos.
+// Un texto suelto (el formato de antes) se guarda tal cual: el renderer lo
+// muestra como párrafo.
+const BLOQUES_RESUMEN = ['contexto', 'estrategia', 'inversion', 'resultado'];
+function resumenEjecutivo(v) {
+  if (typeof v === 'string') return str(v, 1500) || null;
+  const r = obj(v);
+  if (!r) return null;
+  const out = { intro: str(r.intro, 600) };
+  let alguno = !!out.intro;
+  for (const k of BLOQUES_RESUMEN) {
+    const b = obj(r[k]);
+    const titulo = str(b?.titulo, 160), texto = str(b?.texto, 800);
+    out[k] = titulo || texto ? { titulo, texto, puntos: textos(b.puntos, 3, 200) } : null;
+    if (out[k]) alguno = true;
+  }
+  return alguno ? out : null;
+}
+
 // Deja solo la forma conocida, con largos máximos. Los avisos para el equipo
 // salen aparte: no se guardan en el contenido que lee el cliente.
 // Devuelve null si falta lo mínimo (objetivo y resumen o enfoque).
@@ -187,7 +206,7 @@ export function normalizar(o) {
   const objetivo = obj(o.objetivo);
   const principal = str(objetivo?.principal ?? (typeof o.objetivo === 'string' ? o.objetivo : ''), 500);
   const enfoque = str(o.enfoque, 200);
-  const resumen = str(o.resumen, 1500);
+  const resumen = resumenEjecutivo(o.resumen);
   if (!principal || (!enfoque && !resumen)) return null;
 
   const pp = obj(o.punto_de_partida);
@@ -208,7 +227,7 @@ export function normalizar(o) {
   } : null;
 
   const contenido = {
-    version: 1,
+    version: 2,
     enfoque,
     resumen,
     plataformas: textos(o.plataformas, 5, 40),

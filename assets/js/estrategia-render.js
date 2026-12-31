@@ -1,5 +1,5 @@
 /* ============================================================================
-   Estrategia mensual de pauta — renderer compartido (v2.1)
+   Estrategia mensual de pauta — renderer compartido (v2.2)
    ----------------------------------------------------------------------------
    Lo usan el panel del cliente (/paginas/perfil/, pestaña «Estrategia») y
    Gestión → Perfil de usuario (vista previa). Estilos en
@@ -124,6 +124,36 @@
         return '<dl class="est-dl">' + filas.map(function (p) {
             return '<div><dt>' + esc(p[0]) + '</dt><dd>' + p[1] + '</dd></div>';
         }).join('') + '</dl>';
+    }
+
+    /* Resumen ejecutivo: introducción y cuatro bloques (contenido v2). Las
+       estrategias generadas antes lo traen como un solo texto: va en párrafos. */
+    var RESUMEN = [
+        { campo: 'contexto',   titulo: 'Dónde partimos',          icono: 'fa-location-dot',    color: '#8fa8ff' },
+        { campo: 'estrategia', titulo: 'Cómo lo vamos a lograr',  icono: 'fa-route',           color: '#59a8c4' },
+        { campo: 'inversion',  titulo: 'Cómo invertimos',         icono: 'fa-sack-dollar',     color: '#7fd8a4' },
+        { campo: 'resultado',  titulo: 'Qué esperamos al cierre', icono: 'fa-flag-checkered', color: '#ffce7a' }
+    ];
+    function bResumen(r) {
+        if (typeof r === 'string') return txt(r) ? '<div class="est-lead">' + parrafos(r) + '</div>' : '';
+        if (!isObj(r)) return '';
+        var bloques = RESUMEN.map(function (b) {
+            var x = isObj(r[b.campo]) ? r[b.campo] : null;
+            if (!x || !(txt(x.titulo) || txt(x.texto))) return '';
+            return '<article class="est-res-item" style="--c:' + b.color + '">' +
+                '<h4 class="est-res-l"><span class="est-res-ico" aria-hidden="true"><i class="fas ' + b.icono + '"></i></span>' + b.titulo + '</h4>' +
+                (txt(x.titulo) ? '<p class="est-res-t">' + esc(txt(x.titulo)) + '</p>' : '') +
+                (txt(x.texto) ? '<p class="est-res-x">' + esc(txt(x.texto)) + '</p>' : '') +
+                puntos(x.puntos, 'est-bullets') +
+            '</article>';
+        }).join('');
+        var intro = txt(r.intro);
+        if (!intro && !bloques) return '';
+        return '<section class="est-res" aria-label="Resumen ejecutivo">' +
+            '<h3 class="est-res-h">Resumen ejecutivo</h3>' +
+            (intro ? '<p class="est-res-intro">' + esc(intro) + '</p>' : '') +
+            (bloques ? '<div class="est-res-grid">' + bloques + '</div>' : '') +
+        '</section>';
     }
 
     function bPartida(c) {
@@ -338,7 +368,7 @@
                 }).join('') + '</ul>' : '') +
             '</header>' +
             abrirCuerpo(pre) +
-            (txt(c.resumen) ? '<div class="est-lead">' + parrafos(c.resumen) + '</div>' : '') +
+            bResumen(c.resumen) +
             '<div class="est-grid">' +
                 partida +
                 (objetivo && inversion ? '<div class="est-duo">' + objetivo + inversion + '</div>' : objetivo + inversion) +
@@ -513,5 +543,5 @@
         if (pre) activarPlegado(container.querySelector('.est'));
     }
 
-    window.MotorEstrategia = { render: render, mesTexto: mesTexto, tieneContenido: tieneContenido, SECCIONES: SECCIONES, version: '2.1' };
+    window.MotorEstrategia = { render: render, mesTexto: mesTexto, tieneContenido: tieneContenido, SECCIONES: SECCIONES, version: '2.2' };
 })();

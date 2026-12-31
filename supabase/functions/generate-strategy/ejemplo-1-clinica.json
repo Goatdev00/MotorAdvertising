@@ -1,7 +1,41 @@
 {
   "_ejemplo": "Estrategia de un cliente FICTICIO (clínica dental, plan Marketing Crecimiento, febrero 2027, 28 días), para mostrar la forma, la profundidad y el tono esperados; no copies sus datos. Hubo informe de enero 2027 (86 mensajes, $23.250 por mensaje, $2.000.000 invertidos; el video testimonio fue el anuncio con menor costo). Apuntes que la originaron: objetivo «mas valoraciones de ortodoncia invisible, que lleguen por wpp y agenden» · inversión «2.5M el mes, 70 meta 30 google» · metas «subir a 110 mensajes y bajar el costo x mensaje, 25 valoraciones agendadas» · campañas «meta mensajes wpp 25-45 medellin envigado interesados estetica dental, google busqueda ortodoncia invisible medellin, rmkt de los videos» · creativos «video doctora explicando el proceso 30s, testimonio paciente, carrusel precios desde $4.900.000 y financiacion 12 meses» · calendario «s1 lanzar video nuevo, s2 apagar lo malo, s3 subir presupuesto al mejor, s4 rmkt fuerte» · ideas «el testimonio fue lo que mejor funciono, probar mensaje de financiacion vs mensaje de resultado. necesitamos fotos antes y despues».",
   "enfoque": "Convertir el interés en ortodoncia invisible en valoraciones agendadas, con un costo por mensaje menor",
-  "resumen": "Enero dejó 86 conversaciones por WhatsApp y una señal clara: el testimonio de una paciente es el anuncio que más confianza genera. En febrero llevamos ese aprendizaje a todas las campañas para conseguir 110 mensajes y 25 valoraciones agendadas de ortodoncia invisible. Combinamos Meta Ads, para llegar a adultos de Medellín y Envigado interesados en estética dental, con Google Ads, para estar presentes cuando alguien busca el tratamiento. La inversión de $2.500.000 se reparte 70 % en Meta y 30 % en Google, y a mitad de mes se concentra en lo que mejor funcione. Medimos el mes por mensajes, costo por mensaje y valoraciones agendadas.",
+  "resumen": {
+    "intro": "Febrero lleva a todas las campañas lo que mejor funcionó en enero, la prueba social, para que más conversaciones terminen en valoraciones agendadas de ortodoncia invisible y cada mensaje cueste menos.",
+    "contexto": {
+      "titulo": "86 conversaciones en enero y un anuncio ganador",
+      "texto": "Enero cerró con 86 conversaciones por WhatsApp y $2.000.000 invertidos, a $23.250 por mensaje. El video testimonio de una paciente fue el anuncio con menor costo: la prueba social es lo que más confianza genera en este tratamiento.",
+      "puntos": []
+    },
+    "estrategia": {
+      "titulo": "Meta Ads despierta el interés; Google Ads capta a quien ya busca",
+      "texto": "En Meta Ads presentamos el tratamiento a adultos de Medellín y Envigado interesados en estética dental y llevamos la conversación a WhatsApp. En Google Ads aparecemos cuando alguien busca ortodoncia invisible en Medellín.",
+      "puntos": [
+        "Más prueba social: el nuevo video de la doctora junto al testimonio",
+        "Prueba de mensajes: financiación en 12 meses frente al resultado",
+        "Remarketing a quienes vieron los videos, reforzado en la semana 4"
+      ]
+    },
+    "inversion": {
+      "titulo": "$2.500.000 en el mes: 70 % Meta Ads y 30 % Google Ads",
+      "texto": "Son $500.000 más que en enero, para sumar Google Ads sin quitarle alcance a Meta. El presupuesto empieza repartido para comparar y se concentra después en lo que consiga mensajes al menor costo.",
+      "puntos": [
+        "Semanas 1 y 2: reparto parejo entre anuncios para comparar",
+        "Semana 3: más presupuesto al anuncio y al mensaje ganadores",
+        "Semana 4: refuerzo del remarketing"
+      ]
+    },
+    "resultado": {
+      "titulo": "25 valoraciones agendadas a partir de 110 conversaciones",
+      "texto": "Medimos el mes por las valoraciones que agenda la clínica, el número de conversaciones y lo que cuesta cada una. El informe de febrero mostrará el avance frente a enero y qué escalamos en marzo.",
+      "puntos": [
+        "Mensajes por WhatsApp: 110, frente a 86 en enero",
+        "Costo por mensaje: por debajo de $23.250",
+        "Público de remarketing listo para los próximos meses"
+      ]
+    }
+  },
   "plataformas": ["Meta Ads", "Google Ads"],
   "punto_de_partida": {
     "texto": "En enero la pauta generó 86 conversaciones por WhatsApp con una inversión de $2.000.000. El video testimonio fue el anuncio con menor costo por mensaje, y de ahí parte este mes: más prueba social y un mensaje de financiación que responda a la principal duda sobre el precio.",

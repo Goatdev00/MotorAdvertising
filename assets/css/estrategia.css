@@ -1,5 +1,5 @@
 /* ============================================================================
-   Estrategia mensual de pauta (v2.1) — estilos de /assets/js/estrategia-render.js
+   Estrategia mensual de pauta (v2.2) — estilos de /assets/js/estrategia-render.js
    Panel del cliente (pestaña «Estrategia») y vista previa en Gestión.
    .est--ia      estrategia generada con IA (documento completo)
    .est--manual  escritas a mano antes de la IA; sus viñetas, pasos y frases
@@ -66,6 +66,57 @@
 }
 .est-lead p { margin: 0; color: #d5dbe1; font-size: .96rem; line-height: 1.75; overflow-wrap: anywhere; }
 .est-lead p + p { margin-top: 10px; }
+
+/* ---------- Resumen ejecutivo (contenido v2) ---------- */
+.est-res { margin: 0 0 22px; }
+.est-res-h {
+    margin: 0 0 14px;
+    display: flex; align-items: center; gap: 14px;
+    font-family: var(--font-heading); font-size: .95rem; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-primary);
+}
+.est-res-h::after { content: ''; flex: 1 1 auto; height: 1px; background: linear-gradient(90deg, rgba(255, 255, 255, .16), transparent); }
+.est-res-intro {
+    margin: 0 0 14px; padding: 16px 20px; border-radius: 14px;
+    border-left: 3px solid #59a8c4;
+    background: rgba(89, 168, 196, .07);
+    color: #e3e8ed; font-size: 1rem; line-height: 1.7; overflow-wrap: anywhere;
+}
+.est-res-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.est-res-item:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.est-res-item {
+    --c: #59a8c4;
+    position: relative;
+    display: flex; flex-direction: column; gap: 8px; min-width: 0;
+    padding: 18px 20px 20px; border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .025);
+}
+.est-res-item::before {
+    content: '';
+    position: absolute; left: 20px; right: 20px; top: 0; height: 2px; border-radius: 0 0 2px 2px;
+    background: var(--c); opacity: .55;
+}
+.est-res-l {
+    margin: 0 0 2px;
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--font-body); font-size: .66rem; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase; color: var(--c);
+}
+.est-res-ico {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: .7rem; color: var(--c);
+    border: 1px solid var(--c);
+    background: rgba(255, 255, 255, .03);
+    background: color-mix(in srgb, var(--c) 12%, transparent);
+}
+.est-res-t {
+    margin: 0;
+    font-family: var(--font-heading); font-size: 1.04rem; font-weight: 800; line-height: 1.35;
+    color: var(--text-primary); overflow-wrap: anywhere;
+}
+.est-res-x { margin: 0; color: #c4c9d0; font-size: .88rem; line-height: 1.65; overflow-wrap: anywhere; }
+.est-res-item .est-bullets { margin-top: 4px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .07); }
 
 /* ---------- Secciones ---------- */
 .est-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -327,7 +378,10 @@
     .est-grid--manual .est-sec--presupuesto:has(+ .est-sec--metas) { grid-column: 1 / -1; }
     .est-sec { padding: 18px 16px 18px; }
     .est-sec::before { left: 16px; right: 16px; }
-    .est-lead { padding: 14px 16px; }
+    .est-lead, .est-res-intro { padding: 14px 16px; }
+    .est-res-grid { grid-template-columns: minmax(0, 1fr); }
+    .est-res-item { padding: 16px 16px 18px; }
+    .est-res-item::before { left: 16px; right: 16px; }
     .est-cards, .est-cards--camp, .est-copys { grid-template-columns: minmax(0, 1fr); }
     .est-dl div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
     .est-cierre { padding: 18px 16px 18px 46px; }

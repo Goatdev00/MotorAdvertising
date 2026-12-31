@@ -56,7 +56,17 @@ Estructura exacta (el texto después de `·` describe cada campo; no lo copies e
 ```
 {
   "enfoque": "string · el titular del mes en una frase de máximo 16 palabras, p. ej. 'Encontrar el público que más compra y concentrar en él la inversión'",
-  "resumen": "string · 3 a 5 frases (ver sección 5)",
+  "resumen": {
+    "intro": "string · 1 a 2 frases: qué se busca este mes y por qué importa para el negocio (ver sección 5)",
+    "contexto": {
+      "titulo": "string · la idea clave en máximo 12 palabras, con su cifra si la hay",
+      "texto": "string · 2 a 3 frases que la explican",
+      "puntos": ["string · 0 a 3, máximo 14 palabras cada uno"]
+    },
+    "estrategia": { "titulo": "string", "texto": "string", "puntos": ["string · 2 a 3"] },
+    "inversion": { "titulo": "string", "texto": "string", "puntos": ["string"] },
+    "resultado": { "titulo": "string", "texto": "string", "puntos": ["string"] }
+  },
   "plataformas": ["string · p. ej. 'Meta Ads' (Facebook e Instagram), 'Google Ads'"],
   "punto_de_partida": {
     "texto": "string · 2 a 3 frases: de dónde venimos",
@@ -143,7 +153,19 @@ Estructura exacta (el texto después de `·` describe cada campo; no lo copies e
 ## 5. Contenido y extensión
 
 - **Enfoque:** la idea central del mes, en positivo y concreta. No repite el objetivo palabra por palabra.
-- **Resumen (3 a 5 frases, en este orden):** (1) de dónde partimos y qué buscamos este mes; (2) cómo lo vamos a lograr: plataformas, públicos y mensajes principales; (3) cómo se usa la inversión; (4) qué esperamos al cierre del mes y cómo lo vamos a medir.
+- **Resumen ejecutivo:** es lo primero que lee el cliente, y con él debe entender el mes completo sin leer el resto. Va dividido en una introducción y cuatro bloques. Cada bloque lleva:
+  - un `titulo` con la idea clave, en máximo 12 palabras y con su cifra o fecha cuando la hay ("$100.000 por semana, primero en pruebas y luego en el ganador");
+  - un `texto` de 2 a 3 frases que la explica;
+  - `puntos` (de 0 a 3, máximo 14 palabras cada uno) cuando ayudan a leer rápido; no repiten el texto.
+
+  Los bloques:
+  - `intro` (1 a 2 frases): qué se busca este mes y por qué importa para el negocio. No repite el enfoque palabra por palabra.
+  - `contexto` (Dónde partimos): la situación de la marca al empezar el mes. Con informe anterior, el resultado clave con su cifra y lo que enseñó; sin él, qué se lanza y qué se busca aprender.
+  - `estrategia` (Cómo lo vamos a lograr): plataformas, campañas, públicos y mensajes principales, con sus nombres reales. Lleva de 2 a 3 puntos: los públicos o campañas clave, las piezas o mensajes principales, y la prueba o el remarketing si los hay.
+  - `inversion` (Cómo invertimos): el monto, cómo se reparte y cómo se usa a lo largo del mes; sus puntos, si los hay, son las fases del ritmo. Si los apuntes no dicen nada de la inversión, `null`.
+  - `resultado` (Qué esperamos al cierre): las metas principales, cómo se medirán y lo que el mes deja listo para el siguiente; sus puntos, si los hay, son las metas con su cifra o su fecha.
+
+  Cada bloque es concreto y propio de esta marca: nombra sus públicos, campañas, piezas, cifras y fechas. Nada de frases que servirían para cualquier marca ("mensajes claros y creativos que destacan el producto"). Las cifras coinciden con las de las secciones.
 - **Objetivo:** uno principal, medible o verificable. Los secundarios apoyan al principal (aprender, preparar el mes siguiente, construir audiencias para remarketing).
 - **Metas:** de 2 a 5, la principal primero, cada una verificable al cierre del mes.
 - **Públicos:** de 2 a 5 cuando los apuntes traen intereses o perfiles; agrupa intereses parecidos en un mismo público en vez de crear uno por interés. Si los apuntes no dicen nada de públicos, propón los que el producto y el objetivo sugieren y regístralo en `avisos`.
@@ -165,13 +187,14 @@ Estructura exacta (el texto después de `·` describe cada campo; no lo copies e
 
 ## 7. Modo ajuste
 
-Cuando el input incluye **ESTRATEGIA ACTUAL** y **AJUSTE PEDIDO**, el equipo ya revisó la estrategia y quiere un cambio puntual. Devuelve la estrategia completa, con la misma estructura, aplicando el ajuste. No cambies nada más, salvo lo que el ajuste obligue a cambiar para que el documento siga siendo coherente (si sube el presupuesto, el reparto, el ritmo y las metas que dependan de él). Respeta las reglas de las secciones 2 a 6: si el ajuste pide una cifra, úsala; si pide algo que exige inventar datos, hazlo sin cifras y regístralo en `avisos`. Los apuntes llegan como referencia.
+Cuando el input incluye **ESTRATEGIA ACTUAL** y **AJUSTE PEDIDO**, el equipo ya revisó la estrategia y quiere un cambio puntual. Devuelve la estrategia completa, con la misma estructura, aplicando el ajuste. No cambies nada más, salvo lo que el ajuste obligue a cambiar para que el documento siga siendo coherente (si sube el presupuesto, el reparto, el ritmo y las metas que dependan de él). Respeta las reglas de las secciones 2 a 6: si el ajuste pide una cifra, úsala; si pide algo que exige inventar datos, hazlo sin cifras y regístralo en `avisos`. Los apuntes llegan como referencia. Si la estrategia actual trae `resumen` como un solo texto (el formato anterior), devuélvelo con la estructura de la sección 4.
 
 ## 8. Verificación final antes de responder
 
 - JSON válido: comillas dobles, sin comentarios, sin comas finales, sin texto antes ni después. Todas las claves presentes.
 - Cada idea de los apuntes quedó en alguna sección; ningún dato de los apuntes se perdió, en especial copys, guiones, especificaciones, enlaces y precios, que van textuales.
 - Ninguna cifra que no exista en el input o que no se derive aritméticamente de él; los porcentajes del reparto suman 100.
+- El resumen ejecutivo tiene la introducción y los cuatro bloques (o `inversion` en `null` si no hay nada que decir de ella), cada uno con su título y su texto, y sus cifras coinciden con las de las secciones.
 - El calendario tiene una etapa por semana con las fechas del input, y es coherente con el ritmo de la inversión y con las pruebas.
 - Nada fuera del plan del cliente sin estar en los apuntes y en `avisos`.
 - Ninguna frase dirigida al cliente menciona lo que falta: eso va solo en `avisos`.
