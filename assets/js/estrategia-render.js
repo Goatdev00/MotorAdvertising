@@ -1,5 +1,5 @@
 /* ============================================================================
-   Estrategia mensual de pauta — renderer compartido (v2.0)
+   Estrategia mensual de pauta — renderer compartido (v2.1)
    ----------------------------------------------------------------------------
    Lo usan el panel del cliente (/paginas/perfil/, pestaña «Estrategia») y
    Gestión → Perfil de usuario (vista previa). Estilos en
@@ -13,6 +13,9 @@
          presupuesto, metas, campanas, creativos y calendario con el formato de
          las recomendaciones (MotorRecs.cuerpo, /assets/js/recs-render.js).
      opciones.estado   true = marca el borrador (vista de Gestión)
+     opciones.plegable true = botón «Contraer» para toda la estrategia y cada
+                       sección se contrae con un clic en su título (panel del
+                       cliente). Siempre empieza expandida.
    MotorEstrategia.mesTexto('2027-01-01') → 'Enero 2027'
    MotorEstrategia.tieneContenido(fila) → true si fue generada con IA
 
@@ -77,15 +80,31 @@
        ====================================================================== */
 
     // Sección numerada del documento.
-    function seccion(n, clase, icono, color, titulo, cuerpo) {
+    /* Plegado (opciones.plegable): pre es el prefijo de los id de esta
+       estrategia; sin él, títulos y cuerpos sin botones. */
+    function cabSec(pre, clase, interior) {
+        if (!pre) return '<h3 class="est-sec-h">' + interior + '</h3>';
+        return '<h3 class="est-sec-h"><button type="button" class="est-sec-t" aria-expanded="true" aria-controls="' + pre + '-' + clase + '">' +
+            interior + '<i class="fas fa-chevron-down est-sec-chev" aria-hidden="true"></i></button></h3>';
+    }
+    function cuerpoSec(pre, clase, html) {
+        return '<div class="est-txt"' + (pre ? ' id="' + pre + '-' + clase + '"' : '') + '>' + html + '</div>';
+    }
+    function botonPlegar(pre) {
+        return pre ? '<button type="button" class="est-plegar" aria-expanded="true" aria-controls="' + pre + '-cuerpo"><span>Contraer</span><i class="fas fa-chevron-up" aria-hidden="true"></i></button>' : '';
+    }
+    function abrirCuerpo(pre) {
+        return '<div class="est-cuerpo"' + (pre ? ' id="' + pre + '-cuerpo"' : '') + '>';
+    }
+
+    function seccion(n, clase, icono, color, titulo, cuerpo, pre) {
         if (!cuerpo) return '';
         return '<section class="est-sec est-sec--' + clase + '" style="--c:' + color + '">' +
-            '<h3 class="est-sec-h">' +
+            cabSec(pre, clase,
                 '<span class="est-sec-ico" aria-hidden="true"><i class="fas ' + icono + '"></i></span>' +
                 '<span class="est-num" aria-hidden="true">' + (n < 10 ? '0' : '') + n + '</span>' +
-                esc(titulo) +
-            '</h3>' +
-            '<div class="est-txt">' + cuerpo + '</div>' +
+                esc(titulo)) +
+            cuerpoSec(pre, clase, cuerpo) +
         '</section>';
     }
     function puntos(items, clase) {
@@ -280,13 +299,13 @@
         }).join('') + '</div>';
     }
 
-    function renderIA(fila, c, opts) {
+    function renderIA(fila, c, opts, pre) {
         var plataformas = lista(c.plataformas).map(txt).filter(Boolean);
         var n = 0;
         function sec(clase, icono, color, titulo, cuerpo) {
             if (!cuerpo) return '';
             n++;
-            return seccion(n, clase, icono, color, titulo, cuerpo);
+            return seccion(n, clase, icono, color, titulo, cuerpo, pre);
         }
         var partida = sec('partida', 'fa-chart-line', '#8fa8ff', 'Punto de partida', bPartida(c));
         var objetivo = sec('objetivo', 'fa-bullseye', '#59a8c4', 'Objetivo del mes', bObjetivo(c));
@@ -305,7 +324,10 @@
             '<header class="est-head">' +
                 '<div class="est-head-top">' +
                     '<span class="est-eyebrow">Estrategia de pauta</span>' +
-                    (actualizada ? '<span class="est-meta">Actualizada el ' + esc(actualizada) + '</span>' : '') +
+                    '<span class="est-head-r">' +
+                        (actualizada ? '<span class="est-meta">Actualizada el ' + esc(actualizada) + '</span>' : '') +
+                        botonPlegar(pre) +
+                    '</span>' +
                 '</div>' +
                 '<h2 class="est-title">' + esc(mesTexto(fila.mes)) +
                     (opts.estado && fila.status !== 'publicado' ? ' <span class="est-flag">Borrador</span>' : '') +
@@ -315,6 +337,7 @@
                     return '<li><i class="' + icoPlataforma(p) + '" aria-hidden="true"></i>' + esc(p) + '</li>';
                 }).join('') + '</ul>' : '') +
             '</header>' +
+            abrirCuerpo(pre) +
             (txt(c.resumen) ? '<div class="est-lead">' + parrafos(c.resumen) + '</div>' : '') +
             '<div class="est-grid">' +
                 partida +
@@ -323,6 +346,7 @@
                 (optim && necesitamos ? '<div class="est-duo">' + optim + necesitamos + '</div>' : optim + necesitamos) +
             '</div>' +
             (txt(c.cierre) ? '<footer class="est-cierre"><i class="fas fa-quote-left" aria-hidden="true"></i>' + parrafos(c.cierre) + '</footer>' : '') +
+            '</div>' +
         '</article>';
     }
 
@@ -423,7 +447,7 @@
         }).join('') + '</ol>';
     }
 
-    function renderManual(fila, opts) {
+    function renderManual(fila, opts, pre) {
         var bloques = SECCIONES.map(function (s) {
             var valor = fila[s.campo];
             if (!String(valor || '').trim()) return '';
@@ -434,34 +458,60 @@
             else if (s.campo === 'calendario') cuerpo = calendarioManual(valor);
             else cuerpo = texto(valor);
             return '<section class="est-sec est-sec--' + s.campo + '" style="--c:' + s.color + '">' +
-                '<h3 class="est-sec-h"><span class="est-sec-ico" aria-hidden="true"><i class="fas ' + s.icono + '"></i></span>' + esc(s.titulo) + '</h3>' +
-                '<div class="est-txt">' + cuerpo + '</div>' +
+                cabSec(pre, s.campo, '<span class="est-sec-ico" aria-hidden="true"><i class="fas ' + s.icono + '"></i></span>' + esc(s.titulo)) +
+                cuerpoSec(pre, s.campo, cuerpo) +
             '</section>';
         }).join('');
 
         var actualizada = fechaLarga(fila.updated_at || fila.created_at);
+        var meta = actualizada ? '<span class="est-meta">Actualizada el ' + esc(actualizada) + '</span>' : '';
         return '<article class="est est--manual" aria-label="Estrategia de ' + esc(mesTexto(fila.mes)) + '">' +
             '<header class="est-head">' +
-                '<span class="est-eyebrow">Estrategia de pauta</span>' +
+                (pre && bloques
+                    ? '<div class="est-head-top"><span class="est-eyebrow">Estrategia de pauta</span><span class="est-head-r">' + meta + botonPlegar(pre) + '</span></div>'
+                    : '<span class="est-eyebrow">Estrategia de pauta</span>') +
                 '<h2 class="est-title">' + esc(mesTexto(fila.mes)) +
                     (opts.estado && fila.status !== 'publicado' ? ' <span class="est-flag">Borrador</span>' : '') +
                 '</h2>' +
-                (actualizada ? '<span class="est-meta">Actualizada el ' + esc(actualizada) + '</span>' : '') +
+                (pre && bloques ? '' : meta) +
             '</header>' +
             (bloques
-                ? '<div class="est-grid est-grid--manual">' + bloques + '</div>'
+                ? abrirCuerpo(pre) + '<div class="est-grid est-grid--manual">' + bloques + '</div></div>'
                 : '<p class="est-vacia">Esta estrategia todavía no tiene contenido.</p>') +
         '</article>';
     }
 
     /* ---------- Render ---------- */
 
+    // Botones de plegado: «Contraer» (toda la estrategia menos el encabezado)
+    // y el título de cada sección. aria-controls apunta al bloque que ocultan.
+    function activarPlegado(art) {
+        if (!art) return;
+        art.addEventListener('click', function (ev) {
+            var b = ev.target && ev.target.closest ? ev.target.closest('.est-plegar, .est-sec-t') : null;
+            if (!b || !art.contains(b)) return;
+            var abrir = b.getAttribute('aria-expanded') !== 'true';
+            b.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+            var bloque = document.getElementById(b.getAttribute('aria-controls'));
+            if (bloque) bloque.hidden = !abrir;
+            if (b.classList.contains('est-plegar')) {
+                art.classList.toggle('est--plegada', !abrir);
+                b.querySelector('span').textContent = abrir ? 'Contraer' : 'Ver estrategia';
+            } else {
+                b.closest('.est-sec').classList.toggle('est-sec--cerrada', !abrir);
+            }
+        });
+    }
+
+    var contador = 0;
     function render(container, fila, opts) {
         opts = opts || {};
         if (!container) return;
         if (!fila) { container.innerHTML = ''; return; }
-        container.innerHTML = tieneContenido(fila) ? renderIA(fila, fila.contenido, opts) : renderManual(fila, opts);
+        var pre = opts.plegable ? 'est' + (++contador) : '';
+        container.innerHTML = tieneContenido(fila) ? renderIA(fila, fila.contenido, opts, pre) : renderManual(fila, opts, pre);
+        if (pre) activarPlegado(container.querySelector('.est'));
     }
 
-    window.MotorEstrategia = { render: render, mesTexto: mesTexto, tieneContenido: tieneContenido, SECCIONES: SECCIONES, version: '2.0' };
+    window.MotorEstrategia = { render: render, mesTexto: mesTexto, tieneContenido: tieneContenido, SECCIONES: SECCIONES, version: '2.1' };
 })();
