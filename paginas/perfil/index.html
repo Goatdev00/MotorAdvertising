@@ -209,6 +209,18 @@
     }
     .crm-txt p { color: var(--text-secondary); font-size: .9rem; line-height: 1.6; margin: 0; }
     .crm-act { margin-top: 6px; }
+
+    /* Plan y CRM lado a lado, del mismo alto (en pantallas angostas, uno debajo del otro) */
+    .panel-duo { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 22px; align-items: stretch; margin-bottom: 22px; }
+    .panel-duo > .panel-card { margin-bottom: 0; }
+    .panel-duo > .plan-card, .panel-duo > .empty-state { display: flex; flex-direction: column; justify-content: center; }
+    .panel-duo > .crm-card { justify-content: center; padding-left: 26px; padding-right: 26px; }
+    .panel-duo .crm-txt h3 { font-size: 1.15rem; }
+    .panel-duo .crm-txt p { font-size: .86rem; }
+    .plan-card .panel-actions { gap: 10px; }
+    .plan-card .panel-actions .panel-btn { padding: 11px 18px; font-size: .78rem; }
+    .viewas-note.crm-nota { margin: 12px auto 0; max-width: 260px; color: #ffce7a; font-size: .78rem; line-height: 1.5; }
+    @media (max-width: 980px) { .panel-duo { grid-template-columns: 1fr; } }
     .panel-btn.wa { background: linear-gradient(135deg, #1eae54, #25d366); border-color: transparent; color: #fff; }
 
     .empty-state { text-align: center; padding: 40px 20px; }
@@ -543,8 +555,9 @@
             var boton, texto;
             if (window.MotorAuth.canUseCrm(p)) {
                 texto = 'Atiende tus chats, leads y seguimientos en un solo lugar. Entras con esta misma cuenta.';
+                // En la vista previa se ve igual que para el cliente; al pulsarlo solo avisa.
                 boton = PREVIEW
-                    ? '<button type="button" class="panel-btn primary" disabled title="Vista previa: solo el cliente entra a su CRM">Abrir CRM <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></button>'
+                    ? '<button type="button" class="panel-btn primary" id="crm-previa">Abrir CRM <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></button>'
                     : '<a class="panel-btn primary" href="/paginas/crm/" target="_blank" rel="noopener">Abrir CRM <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>';
             } else if (window.MotorAuth.hasCrmPlan(p)) {
                 texto = 'Tu plan incluye el CRM. Podrás entrar cuando tu suscripción esté activa.';
@@ -599,6 +612,7 @@
                 '<h1 class="panel-title">Hola, ' + firstName(p) + '</h1>' +
                 '<p class="panel-sub">Este es el estado de tu cuenta con Motor Advertising.</p>';
 
+            html += '<div class="panel-duo">';
             if (planes.length) {
                 html +=
                     '<div class="panel-card plan-card">' +
@@ -621,7 +635,7 @@
                         '</div>' +
                     '</div>';
             }
-            html += crmCard(p);
+            html += crmCard(p) + '</div>';
             // Pestañas de la pauta: Estrategia (con las recomendaciones al final) e
             // Informes. A un cliente sin plan de Marketing solo se le muestran
             // cuando ya hay algo publicado para él (ver mostrarPauta).
@@ -643,6 +657,16 @@
                     '</div>' +
                 '</div>';
             show(html);
+            var crmPrevia = document.getElementById('crm-previa');
+            if (crmPrevia) crmPrevia.addEventListener('click', function () {
+                if (document.getElementById('crm-nota')) return;
+                var nota = document.createElement('p');
+                nota.id = 'crm-nota';
+                nota.className = 'viewas-note crm-nota';
+                nota.setAttribute('role', 'status');
+                nota.textContent = 'Vista previa: solo el cliente entra a su CRM, con su cuenta.';
+                crmPrevia.parentNode.appendChild(nota);
+            });
             bindMods();
             bindTabs();
             loadEstrategias(p);
