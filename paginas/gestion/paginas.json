@@ -1,6 +1,6 @@
 {
- "generado": "2026-12-31T07:36:47.316Z",
- "commit": "0fb4d98",
+ "generado": "2026-12-31T08:14:56.484Z",
+ "commit": "42472be",
  "repo": "Goatdev00/MotorAdvertising",
  "paginas": [
   {
@@ -171,7 +171,7 @@
    "titulo": "Perfil de usuario | Motor Advertising",
    "grupo": "administracion",
    "creada": "2026-07-21T23:42:37-05:00",
-   "actualizada": "2026-12-31T02:09:26-05:00",
+   "actualizada": "2026-12-31T03:14:32-05:00",
    "num_versiones": 13
   },
   {
@@ -180,7 +180,7 @@
    "titulo": "Mi panel · Gestión | Motor Advertising",
    "grupo": "administracion",
    "creada": "2026-07-12T00:38:10-05:00",
-   "actualizada": "2026-12-31T02:09:26-05:00",
+   "actualizada": "2026-12-31T03:14:32-05:00",
    "num_versiones": 16
   },
   {
@@ -189,7 +189,7 @@
    "titulo": "Mi Panel | Motor Advertising",
    "grupo": "cuenta",
    "creada": "2026-07-12T00:38:10-05:00",
-   "actualizada": "2026-12-31T02:36:21-05:00",
+   "actualizada": "2026-12-31T03:14:32-05:00",
    "num_versiones": 15
   },
   {
