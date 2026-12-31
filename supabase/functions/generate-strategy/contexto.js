@@ -94,6 +94,17 @@ export function textoPlan(plan, planStatus) {
   return `PLAN CONTRATADO: ${p.nombre}${planStatus && planStatus !== 'activo' ? ` (estado: ${planStatus})` : ''}. Incluye: ${p.incluye.join('; ')}.`;
 }
 
+// El cliente puede tener un plan de Marketing y uno de Web: la estrategia se
+// arma con el de Marketing; el de Web se menciona para que se sepa que su
+// sitio lo hace Motor.
+export function textoPlanes(perfil) {
+  const mkt = textoPlan(perfil?.plan_mkt, perfil?.plan_mkt_status);
+  const web = PLANES[perfil?.plan_web];
+  if (!web || !String(perfil.plan_web).startsWith('webs_')) return mkt;
+  const estado = perfil.plan_web_status && perfil.plan_web_status !== 'activo' ? ` (estado: ${perfil.plan_web_status})` : '';
+  return mkt + `\nTAMBIÉN TIENE PLAN DE WEB: ${web.nombre}${estado}. Su sitio web lo hace Motor; ese plan no incluye pauta.`;
+}
+
 // Entre las estrategias del cliente, la del mes anterior más cercano
 // (máximo MESES_ATRAS_MAX meses antes del mes que se genera). Un borrador que
 // nunca se generó son solo apuntes sin revisar: no cuenta como estrategia.

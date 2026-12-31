@@ -12,7 +12,7 @@
  */
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { claveSecreta } from "../_shared/claves.ts";
-import { esPeticionDelCrm, secretoValido, tieneAccesoCrm } from "../_shared/crm-acceso.js";
+import { COLUMNAS_PLANES, esPeticionDelCrm, secretoValido, tieneAccesoCrm } from "../_shared/crm-acceso.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -51,7 +51,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data, error } = await admin
-    .from("profiles").select("id, role, plan, plan_status").in("id", ids);
+    .from("profiles").select(`id, role, ${COLUMNAS_PLANES}`).in("id", ids);
   if (error || !data) {
     console.error("[crm-estado] no se pudieron leer los perfiles:", error?.message);
     return json(500, { error: "error" });

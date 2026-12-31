@@ -9,16 +9,26 @@
 // Railway). Nunca va en el repositorio ni en el navegador.
 
 export const PLANES_CRM = ["webs_elite", "mkt_elite"];
+// Columnas de profiles que necesita esta regla (cada cliente tiene un plan de
+// Marketing y uno de Web, cada uno con su estado).
+export const COLUMNAS_PLANES = "plan_mkt, plan_mkt_status, plan_web, plan_web_status";
 const WEB = "motoradvertising.co";
 const CRM = "app.motoradvertising.co";
 const TICKET_SEGUNDOS = 60;
 const MARGEN_RELOJ = 30;
 
+// El plan Elite activo que le da el CRM (primero el de Marketing), o null.
+export function planCrm(perfil) {
+  if (!perfil) return null;
+  if (perfil.plan_mkt_status === "activo" && PLANES_CRM.includes(perfil.plan_mkt)) return perfil.plan_mkt;
+  if (perfil.plan_web_status === "activo" && PLANES_CRM.includes(perfil.plan_web)) return perfil.plan_web;
+  return null;
+}
+
 export function tieneAccesoCrm(perfil) {
   if (!perfil) return false;
   if (perfil.role === "superadmin") return true;
-  return perfil.role === "empresa" && perfil.plan_status === "activo" &&
-    PLANES_CRM.includes(perfil.plan);
+  return perfil.role === "empresa" && planCrm(perfil) !== null;
 }
 
 // "" = sin configurar o demasiado corto: las funciones fallan cerradas.
@@ -56,7 +66,8 @@ export function crearTicket(perfil, secreto, ahora = Math.floor(Date.now() / 100
     email: perfil.email || "",
     name: perfil.full_name || "",
     role: perfil.role === "superadmin" ? "agencia" : "cliente",
-    plan: perfil.plan || null,
+    // Un solo plan, como siempre lo recibió el CRM: el que le da el acceso.
+    plan: planCrm(perfil) || perfil.plan_mkt || perfil.plan_web || null,
     iat: ahora,
     exp: ahora + TICKET_SEGUNDOS,
     jti: crypto.randomUUID(),

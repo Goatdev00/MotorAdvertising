@@ -11,7 +11,7 @@
  */
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { clavePublica } from "../_shared/claves.ts";
-import { crearTicket, secretoValido, tieneAccesoCrm } from "../_shared/crm-acceso.js";
+import { COLUMNAS_PLANES, crearTicket, secretoValido, tieneAccesoCrm } from "../_shared/crm-acceso.js";
 
 const ALLOWED_ORIGINS = new Set<string>([
   "https://motoradvertising.co",
@@ -59,7 +59,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (!data.user.email_confirmed_at) return json(403, { error: "sin_acceso" });
 
   const { data: perfil, error: perfilErr } = await supa
-    .from("profiles").select("id, email, full_name, role, plan, plan_status")
+    .from("profiles").select(`id, email, full_name, role, ${COLUMNAS_PLANES}`)
     .eq("id", data.user.id).maybeSingle();
   if (perfilErr) {
     console.error("[crm-acceso] no se pudo leer el perfil:", perfilErr.message);

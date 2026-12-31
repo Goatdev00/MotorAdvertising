@@ -66,7 +66,7 @@
         background: rgba(255,255,255,.02);
         overflow-x: auto;
     }
-    table.adm-table { width: 100%; border-collapse: collapse; min-width: 960px; }
+    table.adm-table { width: 100%; border-collapse: collapse; min-width: 1100px; }
     .adm-table th {
         text-align: left;
         font-size: .68rem; font-weight: 700;
@@ -90,7 +90,7 @@
     .adm-user .u-email { font-size: .76rem; word-break: break-all; }
     .adm-user .u-super { color: #ffce7a; font-size: .7rem; text-transform: uppercase; letter-spacing: 1px; }
 
-    .adm-table select, .adm-table input[type="text"] {
+    .adm-table select, .adm-table input[type="text"], .adm-table input[type="date"] {
         width: 100%;
         padding: 8px 10px;
         border-radius: 8px;
@@ -101,8 +101,15 @@
     }
     .adm-table select:focus, .adm-table input:focus { outline: none; border-color: var(--accent-color); }
     .adm-table td.c-rol { min-width: 130px; }
-    .adm-table td.c-plan { min-width: 180px; }
-    .adm-table td.c-estado { min-width: 120px; }
+    /* Planes: uno de Marketing y uno de Web, cada uno con su estado y sus fechas */
+    .adm-table td.c-planes { min-width: 348px; }
+    .pl-slot + .pl-slot { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,.08); }
+    .pl-l { display: block; margin-bottom: 5px; font-size: .6rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #59a8c4; }
+    .pl-sel { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 6px; }
+    .pl-fechas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; margin-top: 6px; }
+    .pl-fechas[hidden] { display: none; }
+    .pl-fechas label { display: flex; flex-direction: column; gap: 3px; font-size: .58rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text-secondary); }
+    .adm-table input[type="date"] { padding: 6px 8px; font-size: .76rem; color-scheme: dark; }
     .adm-table td.c-notas { min-width: 150px; }
 
     .adm-save {
@@ -415,7 +422,7 @@
         <div id="adm-content" hidden>
             <p class="adm-eyebrow">Mi panel · Superusuario</p>
             <h1 class="adm-title">Gestión de usuarios</h1>
-            <p class="adm-sub"><span id="adm-hola"></span>Todos los usuarios con cuenta. Crea usuarios nuevos y asigna su rol, su plan y el estado de la suscripción.</p>
+            <p class="adm-sub"><span id="adm-hola"></span>Todos los usuarios con cuenta. Crea usuarios nuevos y asigna su rol y sus planes de Marketing y de Web, cada uno con su estado y sus fechas.</p>
 
             <div class="adm-stats" id="adm-stats"></div>
 
@@ -447,12 +454,20 @@
                         </select>
                     </div>
                     <div class="nu-field">
-                        <label for="nu-plan">Plan</label>
-                        <select id="nu-plan"></select>
+                        <label for="nu-plan-mkt">Plan de Marketing</label>
+                        <select id="nu-plan-mkt"></select>
                     </div>
                     <div class="nu-field">
-                        <label for="nu-estado">Suscripción</label>
-                        <select id="nu-estado"></select>
+                        <label for="nu-estado-mkt">Estado (Marketing)</label>
+                        <select id="nu-estado-mkt"></select>
+                    </div>
+                    <div class="nu-field">
+                        <label for="nu-plan-web">Plan de Web</label>
+                        <select id="nu-plan-web"></select>
+                    </div>
+                    <div class="nu-field">
+                        <label for="nu-estado-web">Estado (Web)</label>
+                        <select id="nu-estado-web"></select>
                     </div>
                     <div class="nu-field ancho">
                         <label for="nu-notas">Notas internas (opcional)</label>
@@ -474,8 +489,7 @@
                             <th>Registro</th>
                             <th>Solicitó</th>
                             <th>Rol</th>
-                            <th>Plan</th>
-                            <th>Suscripción</th>
+                            <th>Planes</th>
                             <th>Notas</th>
                             <th></th>
                         </tr>
@@ -524,7 +538,7 @@
 
     <script src="/script.js?v=7.0" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="/assets/js/auth.js?v=1.7" defer></script>
+    <script src="/assets/js/auth.js?v=1.8" defer></script>
     <script src="/assets/js/proposal-render.js?v=1.3" defer></script>
     <script src="/assets/js/gestion-propuestas.js?v=1.2" defer></script>
     <script>
@@ -532,11 +546,17 @@
         'use strict';
 
         var ROLES = { pendiente: 'Pendiente', empresa: 'Empresa', empleado: 'Empleado', superadmin: 'Superadmin' };
+        // Cada cliente puede tener un plan de Marketing y uno de Web.
         var PLANES = {
-            '': '— Sin plan —',
-            webs_inicial: 'Webs Inicial', webs_crecimiento: 'Webs Crecimiento', webs_elite: 'Webs Elite · CRM',
-            mkt_inicial: 'Marketing Inicial', mkt_crecimiento: 'Marketing Crecimiento', mkt_elite: 'Marketing Elite · CRM'
+            mkt: { '': '— Sin plan —', mkt_inicial: 'Marketing Inicial', mkt_crecimiento: 'Marketing Crecimiento', mkt_elite: 'Marketing Elite · CRM' },
+            web: { '': '— Sin plan —', webs_inicial: 'Webs Inicial', webs_crecimiento: 'Webs Crecimiento', webs_elite: 'Webs Elite · CRM' }
         };
+        var NOMBRE_GRUPO = { mkt: 'Marketing', web: 'Web' };
+        // Campos que se guardan como null cuando van vacíos.
+        var NULOS = /^plan_(mkt|web)(_inicio|_activacion)?$/;
+        function hoyColombia() {
+            return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+        }
         var ESTADOS = { sin_plan: 'Sin plan', activo: 'Activo', pausado: 'Pausado', cancelado: 'Cancelado' };
 
         var loading = document.getElementById('adm-loading');
@@ -569,7 +589,7 @@
                 ['Pendientes', pend, pend ? 'warn' : ''],
                 ['Empresas', allRows.filter(function (r) { return r.role === 'empresa'; }).length, ''],
                 ['Empleados', allRows.filter(function (r) { return r.role === 'empleado'; }).length, ''],
-                ['Planes activos', allRows.filter(function (r) { return r.plan_status === 'activo'; }).length, 'ok']
+                ['Planes activos', allRows.reduce(function (n, r) { return n + (r.plan_mkt_status === 'activo') + (r.plan_web_status === 'activo'); }, 0), 'ok']
             ];
             document.getElementById('adm-stats').innerHTML = st.map(function (s) {
                 return '<div class="adm-stat' + (s[2] ? ' ' + s[2] : '') + '"><div class="num">' + s[1] + '</div><div class="lbl">' + s[0] + '</div></div>';
@@ -580,7 +600,7 @@
         // solo oculta/muestra filas, para no destruir ediciones sin guardar.
         function buildRows() {
             if (!allRows.length) {
-                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px">Aún no hay cuentas registradas.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px">Aún no hay cuentas registradas.</td></tr>';
                 return;
             }
             tbody.innerHTML = allRows.map(rowHtml).join('');
@@ -605,6 +625,57 @@
             if (tr) {
                 tr.classList.add('adm-recien');
                 tr.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+        }
+
+        // Plan, estado y fechas de un grupo (mkt o web). Las fechas solo se ven con plan.
+        function planSlot(r, g) {
+            var k = 'plan_' + g, n = NOMBRE_GRUPO[g];
+            return '<div class="pl-slot" data-g="' + g + '">' +
+                '<span class="pl-l">' + n + '</span>' +
+                '<div class="pl-sel">' +
+                    '<select data-f="' + k + '" aria-label="Plan de ' + n + '">' + options(PLANES[g], r[k] || '') + '</select>' +
+                    '<select data-f="' + k + '_status" aria-label="Estado del plan de ' + n + '">' + options(ESTADOS, r[k + '_status'] || 'sin_plan') + '</select>' +
+                '</div>' +
+                '<div class="pl-fechas"' + (r[k] ? '' : ' hidden') + '>' +
+                    '<label>Inicio<input type="date" data-f="' + k + '_inicio" value="' + esc(r[k + '_inicio'] || '') + '" aria-label="Inicio del plan de ' + n + '"></label>' +
+                    '<label>Activación<input type="date" data-f="' + k + '_activacion" value="' + esc(r[k + '_activacion'] || '') + '" aria-label="Activación del plan de ' + n + '"></label>' +
+                '</div>' +
+            '</div>';
+        }
+
+        // Al elegir un plan, su inicio es hoy; al pasar a Activo, su activación
+        // también (la base hace lo mismo al guardar). Se pueden corregir a mano.
+        // Si se vuelve a lo guardado, vuelven las fechas guardadas.
+        // cambio: 'plan' (cambió el plan) o 'estado' (cambió el estado).
+        function fechasAuto(tr, g, cambio) {
+            var row = allRows.find(function (x) { return x.id === tr.getAttribute('data-id'); }) || {};
+            var k = 'plan_' + g;
+            var plan = tr.querySelector('[data-f="' + k + '"]');
+            var estado = tr.querySelector('[data-f="' + k + '_status"]');
+            var inicio = tr.querySelector('[data-f="' + k + '_inicio"]');
+            var activ = tr.querySelector('[data-f="' + k + '_activacion"]');
+            var mismoPlan = plan.value === (row[k] || '');
+            tr.querySelector('.pl-slot[data-g="' + g + '"] .pl-fechas').hidden = !plan.value;
+            if (!plan.value) {
+                estado.value = 'sin_plan';
+                inicio.value = activ.value = '';
+                return;
+            }
+            if (cambio === 'plan') {
+                inicio.value = mismoPlan ? (row[k + '_inicio'] || '') : hoyColombia();
+                if (mismoPlan && row[k]) estado.value = row[k + '_status'];
+            }
+            // data-hoy: la activación la puso esta función (no se escribió a mano);
+            // si el plan deja de pasar a Activo antes de guardar, se deshace. Una
+            // fecha escrita a mano solo cambia si cambia el plan.
+            var seActiva = estado.value === 'activo' && (!mismoPlan || row[k + '_status'] !== 'activo');
+            if (seActiva) {
+                activ.value = hoyColombia();
+                activ.setAttribute('data-hoy', '1');
+            } else if (cambio === 'plan' || activ.hasAttribute('data-hoy')) {
+                activ.value = mismoPlan ? (row[k + '_activacion'] || '') : '';
+                activ.removeAttribute('data-hoy');
             }
         }
 
@@ -634,8 +705,7 @@
                     '<td>' + fecha(r.created_at) + '</td>' +
                     '<td>' + solicito + '</td>' +
                     '<td class="c-rol">' + rolCell + '</td>' +
-                    '<td class="c-plan"><select data-f="plan">' + options(PLANES, r.plan || '') + '</select></td>' +
-                    '<td class="c-estado"><select data-f="plan_status">' + options(ESTADOS, r.plan_status) + '</select></td>' +
+                    '<td class="c-planes">' + planSlot(r, 'mkt') + planSlot(r, 'web') + '</td>' +
                     '<td class="c-notas"><input type="text" data-f="notes" value="' + esc(r.notes || '') + '" placeholder="Notas internas…"></td>' +
                     '<td style="white-space:nowrap">' + eye +
                         '<a class="adm-view" href="' + esc(perfilUrl) + '"><i class="fas fa-user"></i> Perfil</a>' +
@@ -645,25 +715,31 @@
 
         // Cuenta pendiente: al elegirle un plan queda como empresa activa (falta Guardar).
         // Si se quita el plan antes de guardar, vuelve a como estaba.
-        function planEnPendiente(tr) {
+        function planEnPendiente(tr, g) {
             var row = allRows.find(function (x) { return x.id === tr.getAttribute('data-id'); });
             var rol = tr.querySelector('[data-f="role"]');
-            var estado = tr.querySelector('[data-f="plan_status"]');
+            var estado = tr.querySelector('[data-f="plan_' + g + '_status"]');
             if (!row || !rol || row.role !== 'pendiente' || row.requested_role === 'empleado') return;
-            if (tr.querySelector('[data-f="plan"]').value) {
-                if (rol.value !== 'pendiente') return;
-                rol.value = 'empresa';
-                if (estado.value === 'sin_plan') estado.value = 'activo';
-                tr.setAttribute('data-auto', '1');
-            } else if (tr.hasAttribute('data-auto')) {
+            var algunPlan = ['mkt', 'web'].some(function (x) { return tr.querySelector('[data-f="plan_' + x + '"]').value; });
+            if (tr.querySelector('[data-f="plan_' + g + '"]').value) {
+                if (rol.value === 'pendiente') {
+                    rol.value = 'empresa';
+                    tr.setAttribute('data-auto', '1');
+                }
+                if (tr.hasAttribute('data-auto') && estado.value === 'sin_plan') estado.value = 'activo';
+            } else if (!algunPlan && tr.hasAttribute('data-auto')) {
                 rol.value = row.role;
-                estado.value = row.plan_status;
                 tr.removeAttribute('data-auto');
             }
         }
 
         function bindRow(tr) {
-            tr.querySelector('[data-f="plan"]').addEventListener('change', function () { planEnPendiente(tr); });
+            ['mkt', 'web'].forEach(function (g) {
+                tr.querySelector('[data-f="plan_' + g + '"]').addEventListener('change', function () { planEnPendiente(tr, g); fechasAuto(tr, g, 'plan'); });
+                tr.querySelector('[data-f="plan_' + g + '_status"]').addEventListener('change', function () { fechasAuto(tr, g, 'estado'); });
+                var activ = tr.querySelector('[data-f="plan_' + g + '_activacion"]');
+                activ.addEventListener('input', function () { activ.removeAttribute('data-hoy'); });
+            });
             var btn = tr.querySelector('.adm-save');
             if (btn) {
                 btn.addEventListener('click', function () {
@@ -671,12 +747,13 @@
                     var payload = {};
                     tr.querySelectorAll('[data-f]').forEach(function (el) {
                         var v = el.value;
-                        payload[el.getAttribute('data-f')] = (el.getAttribute('data-f') === 'plan' && v === '') ? null : v;
+                        var f = el.getAttribute('data-f');
+                        payload[f] = (v === '' && NULOS.test(f)) ? null : v;
                     });
                     btn.disabled = true;
                     btn.classList.remove('ok', 'err');
                     btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
-                    window.MotorAuth.client.from('profiles').update(payload).eq('id', id)
+                    window.MotorAuth.client.from('profiles').update(payload).eq('id', id).select().maybeSingle()
                         .then(function (r) {
                             btn.disabled = false;
                             if (r.error) {
@@ -686,8 +763,18 @@
                             } else {
                                 btn.classList.add('ok');
                                 btn.innerHTML = '<i class="fas fa-check"></i> Listo';
+                                // La base pudo completar fechas o dejar un estado: se muestra lo guardado.
                                 var row = allRows.find(function (x) { return x.id === id; });
-                                if (row) Object.assign(row, payload);
+                                if (row) Object.assign(row, r.data || payload);
+                                if (row) tr.querySelectorAll('[data-f]').forEach(function (el) {
+                                    var v = row[el.getAttribute('data-f')];
+                                    el.value = v == null ? '' : String(v);
+                                });
+                                ['mkt', 'web'].forEach(function (g) {
+                                    tr.querySelector('.pl-slot[data-g="' + g + '"] .pl-fechas').hidden = !tr.querySelector('[data-f="plan_' + g + '"]').value;
+                                });
+                                tr.removeAttribute('data-auto');
+                                tr.querySelectorAll('[data-hoy]').forEach(function (el) { el.removeAttribute('data-hoy'); });
                                 renderStats();
                                 syncEye(tr);
                             }
@@ -755,7 +842,7 @@
             if (empty) empty.remove();
             if (!visibles && allRows.length) {
                 tbody.insertAdjacentHTML('beforeend',
-                    '<tr id="adm-empty"><td colspan="8" style="text-align:center;padding:30px">Sin resultados.</td></tr>');
+                    '<tr id="adm-empty"><td colspan="7" style="text-align:center;padding:30px">Sin resultados.</td></tr>');
             }
         }
 
@@ -793,8 +880,10 @@
         var nuMsg = document.getElementById('nu-msg');
         var nuBtn = document.getElementById('nu-crear');
         var NU_BTN = nuBtn.innerHTML;
-        document.getElementById('nu-plan').innerHTML = options(PLANES, '');
-        document.getElementById('nu-estado').innerHTML = options(ESTADOS, 'sin_plan');
+        ['mkt', 'web'].forEach(function (g) {
+            document.getElementById('nu-plan-' + g).innerHTML = options(PLANES[g], '');
+            document.getElementById('nu-estado-' + g).innerHTML = options(ESTADOS, 'sin_plan');
+        });
 
         function nuSetMsg(t, tipo) {
             nuMsg.textContent = t || '';
@@ -838,8 +927,10 @@
                 full_name: nombre,
                 email: email,
                 role: document.getElementById('nu-rol').value,
-                plan: document.getElementById('nu-plan').value || null,
-                plan_status: document.getElementById('nu-estado').value,
+                plan_mkt: document.getElementById('nu-plan-mkt').value || null,
+                plan_mkt_status: document.getElementById('nu-estado-mkt').value,
+                plan_web: document.getElementById('nu-plan-web').value || null,
+                plan_web_status: document.getElementById('nu-estado-web').value,
                 notes: document.getElementById('nu-notas').value.trim()
             };
             nuBtn.disabled = true;

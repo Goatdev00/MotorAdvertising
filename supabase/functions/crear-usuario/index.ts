@@ -3,7 +3,10 @@
  * ----------------------------------------------------------------------------
  * Crea un usuario nuevo desde Gestión (solo superadmin):
  *   POST https://<proyecto>.supabase.co/functions/v1/crear-usuario
- *   { email, full_name, role: "empresa"|"empleado", plan, plan_status, notes }
+ *   { email, full_name, role: "empresa"|"empleado",
+ *     plan_mkt, plan_mkt_status, plan_web, plan_web_status, notes }
+ *   Cada cliente puede tener un plan de Marketing y uno de Web; las fechas de
+ *   inicio y de activación las pone la base (trigger profiles_planes).
  *
  * - La cuenta se crea con el correo ya confirmado y SIN contraseña. El usuario entra
  *   con «Continuar con Google» usando ese correo: Supabase une su cuenta de Google a
@@ -28,10 +31,8 @@ const ALLOWED_ORIGINS = new Set<string>([
 ]);
 
 const ROLES = new Set(["empresa", "empleado"]);
-const PLANES = new Set([
-  "webs_inicial", "webs_crecimiento", "webs_elite",
-  "mkt_inicial", "mkt_crecimiento", "mkt_elite",
-]);
+const PLANES_MKT = new Set(["mkt_inicial", "mkt_crecimiento", "mkt_elite"]);
+const PLANES_WEB = new Set(["webs_inicial", "webs_crecimiento", "webs_elite"]);
 const ESTADOS = new Set(["sin_plan", "activo", "pausado", "cancelado"]);
 
 function corsHeaders(origin: string | null): Record<string, string> {
@@ -105,8 +106,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const email = texto(body.email).toLowerCase();
   const fullName = texto(body.full_name).replace(/\s+/g, " ");
   const role = texto(body.role) || "empresa";
-  const plan = texto(body.plan) || null;
-  const planStatus = texto(body.plan_status) || "sin_plan";
+  const planMkt = texto(body.plan_mkt) || null;
+  const planWeb = texto(body.plan_web) || null;
+  // Sin plan no hay estado (la base también lo deja así).
+  const planMktStatus = planMkt ? texto(body.plan_mkt_status) || "sin_plan" : "sin_plan";
+  const planWebStatus = planWeb ? texto(body.plan_web_status) || "sin_plan" : "sin_plan";
   const notes = typeof body.notes === "string" ? body.notes.trim() : "";
 
   if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -115,8 +119,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (!fullName) return json(400, { error: "Escribe el nombre del usuario o de la empresa." });
   if (fullName.length > 120) return json(400, { error: "El nombre es demasiado largo (máximo 120 caracteres)." });
   if (!ROLES.has(role)) return json(400, { error: "El rol debe ser Empresa o Empleado." });
-  if (plan !== null && !PLANES.has(plan)) return json(400, { error: "Plan no válido." });
-  if (!ESTADOS.has(planStatus)) return json(400, { error: "Estado de suscripción no válido." });
+  if (planMkt !== null && !PLANES_MKT.has(planMkt)) return json(400, { error: "Plan de Marketing no válido." });
+  if (planWeb !== null && !PLANES_WEB.has(planWeb)) return json(400, { error: "Plan de Web no válido." });
+  if (!ESTADOS.has(planMktStatus) || !ESTADOS.has(planWebStatus)) return json(400, { error: "Estado de suscripción no válido." });
   if (notes.length > 2000) return json(400, { error: "Las notas son demasiado largas (máximo 2000 caracteres)." });
 
   // ── Crear ─────────────────────────────────────────────────────────────────
@@ -156,8 +161,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
       email,
       full_name: fullName,
       role,
-      plan,
-      plan_status: planStatus,
+      plan_mkt: planMkt,
+      plan_mkt_status: planMktStatus,
+      plan_web: planWeb,
+      plan_web_status: planWebStatus,
       notes,
     }, { onConflict: "id" })
     .select("*")

@@ -77,10 +77,27 @@
             return PLANES_CRM.indexOf(plan) !== -1;
         },
 
+        // Cada cliente tiene un plan de Marketing (plan_mkt) y uno de Web
+        // (plan_web), cada uno con su estado: [{ grupo, plan, status, inicio, activacion }].
+        planesDe: function (p) {
+            if (!p) return [];
+            return [
+                { grupo: 'mkt', plan: p.plan_mkt, status: p.plan_mkt_status, inicio: p.plan_mkt_inicio, activacion: p.plan_mkt_activacion },
+                { grupo: 'web', plan: p.plan_web, status: p.plan_web_status, inicio: p.plan_web_inicio, activacion: p.plan_web_activacion }
+            ].filter(function (x) { return !!x.plan; });
+        },
+
+        // ¿Alguno de sus planes trae el CRM (aunque no esté activo)?
+        hasCrmPlan: function (p) {
+            return MotorAuth.planesDe(p).some(function (x) { return MotorAuth.planIncludesCrm(x.plan); });
+        },
+
         canUseCrm: function (p) {
             if (!p) return false;
             if (p.role === 'superadmin') return true;
-            return p.role === 'empresa' && p.plan_status === 'activo' && MotorAuth.planIncludesCrm(p.plan);
+            return p.role === 'empresa' && MotorAuth.planesDe(p).some(function (x) {
+                return x.status === 'activo' && MotorAuth.planIncludesCrm(x.plan);
+            });
         },
 
         getSession: function () {

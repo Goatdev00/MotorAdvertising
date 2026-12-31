@@ -42,7 +42,7 @@ import { EJEMPLOS, SYSTEM_PROMPT } from "./prompt.ts";
 import { candidatosAnterior, elegirAnterior, resumenAnterior } from "../generate-report/anterior.js";
 import {
   elegirEstrategiaAnterior, largoApuntes, limpiarApuntes, mesTexto, mesValido, normalizar,
-  semanasDelMes, textoApuntes, textoEstrategiaAnterior, textoPlan,
+  semanasDelMes, textoApuntes, textoEstrategiaAnterior, textoPlanes,
 } from "./contexto.js";
 
 const ALLOWED_ORIGINS = new Set<string>([
@@ -145,7 +145,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (instruccion.length < 3) return json(400, { error: "Escribe qué quieres cambiar." });
   }
 
-  const { data: target } = await supa.from("profiles").select("full_name, email, plan, plan_status").eq("id", profileId).maybeSingle();
+  const { data: target } = await supa.from("profiles").select("full_name, email, plan_mkt, plan_mkt_status, plan_web, plan_web_status").eq("id", profileId).maybeSingle();
   if (!target) return json(404, { error: "Ese perfil no existe." });
   const cliente = target.full_name || target.email || "Cliente";
 
@@ -223,7 +223,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     : `INFORME DEL PERÍODO ANTERIOR: no hay un informe de este cliente en los 3 meses previos a ${periodo}. No menciones resultados de meses anteriores.`;
 
   let userText =
-    `Cliente: ${cliente}\n${textoPlan(target.plan, target.plan_status)}\n` +
+    `Cliente: ${cliente}\n${textoPlanes(target)}\n` +
     `Mes de la estrategia: ${periodo}. Tiene ${semanas.dias} días. Semanas del calendario: ${semanas.texto}.\n` +
     `Fecha de hoy: ${hoyColombia()}.\n\n` +
     `APUNTES DEL EQUIPO PARA ${periodo.toUpperCase()}\n\n${textoApuntes(apuntes)}\n\n---\n` +

@@ -177,8 +177,14 @@
     .panel-btn.primary:disabled:hover { background: var(--accent-color); border-color: rgba(89,168,196,.5); }
     .panel-btn .fa-arrow-up-right-from-square { font-size: .72rem; opacity: .8; }
 
-    /* Tarjeta del plan, centrada */
+    /* Tarjeta del plan, centrada: un bloque por plan (Marketing y Web) */
     .plan-card { text-align: center; }
+    .plan-bloque + .plan-bloque { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--glass-border); }
+    .plan-grupo { display: block; margin-bottom: 6px; font-size: .68rem; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #59a8c4; }
+    .plan-fechas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 26px; margin: -6px 0 20px; }
+    .plan-fechas div { display: flex; align-items: baseline; gap: 8px; }
+    .plan-fechas dt { font-size: .66rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text-secondary); }
+    .plan-fechas dd { margin: 0; color: var(--text-primary); font-size: .86rem; }
     .plan-card .plan-head { flex-direction: column; justify-content: center; gap: 12px; }
     .plan-card .mods-toggle { display: inline-flex; width: auto; }
     .plan-card .mods-chev { margin-left: 4px; }
@@ -418,7 +424,7 @@
 
     <script src="/script.js?v=7.0" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="/assets/js/auth.js?v=1.7" defer></script>
+    <script src="/assets/js/auth.js?v=1.8" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js" defer></script>
     <script src="/assets/js/report-render.js?v=1.2" defer></script>
     <script src="/assets/js/recs-render.js?v=1.0" defer></script>
@@ -540,7 +546,7 @@
                 boton = PREVIEW
                     ? '<button type="button" class="panel-btn primary" disabled title="Vista previa: solo el cliente entra a su CRM">Abrir CRM <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></button>'
                     : '<a class="panel-btn primary" href="/paginas/crm/" target="_blank" rel="noopener">Abrir CRM <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>';
-            } else if (window.MotorAuth.planIncludesCrm(p.plan)) {
+            } else if (window.MotorAuth.hasCrmPlan(p)) {
                 texto = 'Tu plan incluye el CRM. Podrás entrar cuando tu suscripción esté activa.';
                 boton = '<a class="panel-btn wa" href="' + WA + '" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Hablar con Motor</a>';
             } else {
@@ -554,28 +560,49 @@
             '</div>';
         }
 
+        // '2026-12-03' → '3 de diciembre de 2026' (fecha sin hora: no se corre
+        // un día por la zona horaria, como pasaría con new Date()).
+        var MESES_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        function fechaDia(d) {
+            var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || '');
+            return m && MESES_ES[+m[2] - 1] ? (+m[3]) + ' de ' + MESES_ES[+m[2] - 1] + ' de ' + m[1] : '';
+        }
+
+        // Un bloque por plan (Marketing y Web): nombre, precio, estado, fechas y
+        // lo que incluye (contraído por defecto).
+        function planBloque(x) {
+            var plan = PLANS[x.plan];
+            var mods = plan.features.map(function (f) {
+                return '<div class="mod-card"><i class="fas fa-circle-check"></i><span>' + esc(f) + '</span></div>';
+            }).join('');
+            var fechas = [['Inicio', fechaDia(x.inicio)], ['Activación', fechaDia(x.activacion)]].filter(function (f) { return f[1]; });
+            return '<section class="plan-bloque" aria-label="Plan de ' + esc(plan.grupo) + '">' +
+                '<div class="plan-head">' +
+                    '<div><span class="plan-grupo">' + esc(plan.grupo) + '</span><h3>' + esc(plan.nombre) + '</h3><span class="plan-precio">' + esc(plan.precio) + '</span></div>' +
+                    '<span class="chip chip-' + esc(x.status) + '">' + esc(STATUS_LABEL[x.status] || x.status) + '</span>' +
+                '</div>' +
+                (fechas.length ? '<dl class="plan-fechas">' + fechas.map(function (f) {
+                    return '<div><dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd></div>';
+                }).join('') + '</dl>' : '') +
+                '<button type="button" class="mods-toggle" id="mods-toggle-' + x.grupo + '" aria-expanded="false" aria-controls="plan-mods-' + x.grupo + '">' +
+                    '<i class="fas fa-list-check" aria-hidden="true"></i><span>Lo que incluye tu plan</span>' +
+                    '<span class="mods-n">' + plan.features.length + '</span>' +
+                    '<i class="fas fa-chevron-down mods-chev" aria-hidden="true"></i>' +
+                '</button>' +
+                '<div class="mods-grid" id="plan-mods-' + x.grupo + '" hidden>' + mods + '</div>' +
+            '</section>';
+        }
+
         function renderEmpresa(p) {
-            var plan = p.plan && PLANS[p.plan];
+            var planes = window.MotorAuth.planesDe(p).filter(function (x) { return !!PLANS[x.plan]; });
             var html = '<p class="panel-eyebrow">Panel de cliente</p>' +
                 '<h1 class="panel-title">Hola, ' + firstName(p) + '</h1>' +
                 '<p class="panel-sub">Este es el estado de tu cuenta con Motor Advertising.</p>';
 
-            if (plan) {
-                var mods = plan.features.map(function (f) {
-                    return '<div class="mod-card"><i class="fas fa-circle-check"></i><span>' + esc(f) + '</span></div>';
-                }).join('');
+            if (planes.length) {
                 html +=
                     '<div class="panel-card plan-card">' +
-                        '<div class="plan-head">' +
-                            '<div><h3>' + esc(plan.nombre) + '</h3><span class="plan-precio">' + esc(plan.precio) + '</span></div>' +
-                            '<span class="chip chip-' + esc(p.plan_status) + '">' + esc(STATUS_LABEL[p.plan_status] || p.plan_status) + '</span>' +
-                        '</div>' +
-                        '<button type="button" class="mods-toggle" id="mods-toggle" aria-expanded="false" aria-controls="plan-mods">' +
-                            '<i class="fas fa-list-check" aria-hidden="true"></i><span>Lo que incluye tu plan</span>' +
-                            '<span class="mods-n">' + plan.features.length + '</span>' +
-                            '<i class="fas fa-chevron-down mods-chev" aria-hidden="true"></i>' +
-                        '</button>' +
-                        '<div class="mods-grid" id="plan-mods" hidden>' + mods + '</div>' +
+                        planes.map(planBloque).join('') +
                         '<div class="panel-actions">' +
                             '<a class="panel-btn wa" href="' + WA + '" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Soporte</a>' +
                             '<a class="panel-btn" href="/paginas/planes/"><i class="fas fa-layer-group"></i> Cambiar de plan</a>' +
@@ -598,7 +625,7 @@
             // Pestañas de la pauta: Estrategia (con las recomendaciones al final) e
             // Informes. A un cliente sin plan de Marketing solo se le muestran
             // cuando ya hay algo publicado para él (ver mostrarPauta).
-            var esMkt = !!(plan && plan.grupo === 'Marketing');
+            var esMkt = planes.some(function (x) { return x.grupo === 'mkt'; });
             html +=
                 '<div id="pauta-wrap"' + (esMkt ? '' : ' hidden') + '>' +
                     '<div class="ptabs" role="tablist" aria-label="Tu pauta con Motor">' +
@@ -623,14 +650,14 @@
             loadClientReports(p);
         }
 
-        // Lo que incluye el plan: empieza contraído y se abre con su botón.
+        // Lo que incluye cada plan: empieza contraído y se abre con su botón.
         function bindMods() {
-            var b = document.getElementById('mods-toggle');
-            if (!b) return;
-            b.addEventListener('click', function () {
-                var abrir = b.getAttribute('aria-expanded') !== 'true';
-                b.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-                document.getElementById('plan-mods').hidden = !abrir;
+            document.querySelectorAll('.mods-toggle').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    var abrir = b.getAttribute('aria-expanded') !== 'true';
+                    b.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+                    document.getElementById(b.getAttribute('aria-controls')).hidden = !abrir;
+                });
             });
         }
 
@@ -899,14 +926,14 @@
                     '</div>' +
                 '</div>'
             );
-            window.MotorAuth.client.from('profiles').select('role, plan_status').then(function (r) {
+            window.MotorAuth.client.from('profiles').select('role, plan_mkt_status, plan_web_status').then(function (r) {
                 if (r.error || !r.data) return;
                 var rows = r.data;
                 var stats = [
                     ['Usuarios', rows.length],
                     ['Pendientes', rows.filter(function (x) { return x.role === 'pendiente'; }).length],
                     ['Empresas', rows.filter(function (x) { return x.role === 'empresa'; }).length],
-                    ['Planes activos', rows.filter(function (x) { return x.plan_status === 'activo'; }).length]
+                    ['Planes activos', rows.reduce(function (n, x) { return n + (x.plan_mkt_status === 'activo') + (x.plan_web_status === 'activo'); }, 0)]
                 ];
                 document.getElementById('admin-stats').innerHTML = stats.map(function (s) {
                     return '<div class="stat-card"><div class="num">' + s[1] + '</div><div class="lbl">' + s[0] + '</div></div>';

@@ -536,7 +536,7 @@
 
     <script src="/script.js?v=7.0" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="/assets/js/auth.js?v=1.7" defer></script>
+    <script src="/assets/js/auth.js?v=1.8" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js" defer></script>
     <script src="/assets/js/report-render.js?v=1.2" defer></script>
     <script src="/assets/js/recs-render.js?v=1.0" defer></script>
@@ -1458,8 +1458,11 @@
                         }
                         document.getElementById('usr-meta').innerHTML =
                             '<span class="usr-chip">Rol: <strong>' + esc(ROLES[p.role] || p.role) + '</strong></span>' +
-                            '<span class="usr-chip">Plan: <strong>' + esc(p.plan ? (PLANES[p.plan] || p.plan) : '— sin plan —') + '</strong></span>' +
-                            '<span class="usr-chip">Suscripción: <strong>' + esc(ESTADOS[p.plan_status] || p.plan_status) + '</strong></span>' +
+                            // Un plan de Marketing y uno de Web, cada uno con su estado.
+                            (window.MotorAuth.planesDe(p).map(function (x) {
+                                return '<span class="usr-chip">' + (x.grupo === 'mkt' ? 'Marketing' : 'Web') + ': <strong>' +
+                                    esc((PLANES[x.plan] || x.plan) + ' · ' + (ESTADOS[x.status] || x.status)) + '</strong></span>';
+                            }).join('') || '<span class="usr-chip">Plan: <strong>— sin plan —</strong></span>') +
                             '<span class="usr-chip">Registro: <strong>' + esc(fecha(p.created_at)) + '</strong></span>' +
                             (p.requested_role ? '<span class="usr-chip">Solicitó: <strong>' + esc(p.requested_role) + '</strong></span>' : '') +
                             (p.notes ? '<span class="usr-chip">Notas: <strong>' + esc(p.notes) + '</strong></span>' : '');
