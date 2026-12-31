@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@400;700;800&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/assets/css/recs.css?v=1.0">
-    <link rel="stylesheet" href="/assets/css/estrategia.css?v=1.0">
+    <link rel="stylesheet" href="/assets/css/estrategia.css?v=2.0">
     <style>
     .panel-wrap {
         max-width: 1080px;
@@ -371,7 +371,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js" defer></script>
     <script src="/assets/js/report-render.js?v=1.2" defer></script>
     <script src="/assets/js/recs-render.js?v=1.0" defer></script>
-    <script src="/assets/js/estrategia-render.js?v=1.0" defer></script>
+    <script src="/assets/js/estrategia-render.js?v=2.0" defer></script>
     <script>
     document.addEventListener('DOMContentLoaded', function () {
         'use strict';
@@ -617,16 +617,16 @@
             window.addEventListener('hashchange', function () { selectTab(tabDeHash(), false); });
         }
 
-        // La tabla aún no existe en la base (antes de correr el SQL): se trata
-        // como «sin contenido», no como un error del cliente.
+        // La tabla o la función aún no existen en la base (antes de correr el
+        // SQL): se trata como «sin contenido», no como un error del cliente.
         function sinTabla(err) {
-            return !!err && (err.code === 'PGRST205' || err.code === '42P01');
+            return !!err && (err.code === 'PGRST205' || err.code === 'PGRST202' || err.code === '42P01' || err.code === '42883');
         }
 
-        /* Estrategias PUBLICADAS de este perfil, la más reciente primero. Mismo
-           criterio que reportes y recomendaciones: filtros explícitos para que la
-           vista previa del superadmin muestre lo mismo que ve el cliente. */
-        var EST_COLS = 'id, mes, objetivo, presupuesto, campanas, creativos, metas, calendario, status, created_at, updated_at';
+        /* Estrategias PUBLICADAS de este perfil, la más reciente primero. Se leen
+           con la función estrategias_publicadas() (supabase/setup-estrategias.sql):
+           devuelve la estrategia generada y nunca los apuntes del equipo. La usan
+           el cliente y el superadmin en «Ver como», así que ambos ven lo mismo. */
         function mesActual() {
             var d = new Date();
             return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01';
@@ -646,11 +646,7 @@
             function error() {
                 slot.innerHTML = '<p class="ptab-err"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> No pudimos cargar tu estrategia. Recarga la página para intentarlo de nuevo.</p>';
             }
-            window.MotorAuth.client.from('estrategias')
-                .select(EST_COLS)
-                .eq('profile_id', p.id)
-                .eq('status', 'publicado')
-                .order('mes', { ascending: false })
+            window.MotorAuth.client.rpc('estrategias_publicadas', { p_profile: p.id })
                 .then(function (r) {
                     if (r.error && !sinTabla(r.error)) { error(); return; }
                     var rows = (!r.error && r.data) ? r.data : [];

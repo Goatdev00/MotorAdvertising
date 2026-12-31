@@ -16,6 +16,10 @@ verify_jwt = true
 [functions.generate-proposal]
 verify_jwt = true
 
+# El generador de estrategias mensuales: sesion valida y re-verifica superadmin.
+[functions.generate-strategy]
+verify_jwt = true
+
 # API del panel de correo (comercial@): exige sesion valida y la funcion
 # re-verifica correo autorizado + superadmin.
 [functions.correo]

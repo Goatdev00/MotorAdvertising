@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@400;700;800&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/assets/css/recs.css?v=1.0">
-    <link rel="stylesheet" href="/assets/css/estrategia.css?v=1.0">
+    <link rel="stylesheet" href="/assets/css/estrategia.css?v=2.0">
     <style>
     .usr-wrap { max-width: 1100px; margin: 0 auto; padding: 140px 24px 90px; min-height: 80vh; }
     .usr-eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #59a8c4; margin-bottom: 10px; }
@@ -149,6 +149,8 @@
     }
     .rx-item .rx-edit { flex: 1 1 220px; min-width: 0; text-align: left; overflow-wrap: anywhere; }
     .rx-item .rx-when { font-size: .74rem; white-space: nowrap; }
+    /* Lo que lleva el atributo hidden no se ve, aunque su clase le dé otro display. */
+    [hidden] { display: none !important; }
     .rx-btn2 {
         display: inline-flex; align-items: center; gap: 8px;
         padding: 12px 22px; border-radius: 50px; cursor: pointer;
@@ -190,16 +192,67 @@
     .rx-prev-t i { color: #ffce7a; margin-right: 6px; }
     .rx-prev-t span { text-transform: none; letter-spacing: 0; }
 
+    /* Secciones que se contraen (estrategia, recomendaciones, reportes) */
+    .usr-card h2.usr-sec-h { margin-bottom: 16px; }
+    .usr-sec.cerrada h2.usr-sec-h { margin-bottom: 0; }
+    .usr-sec-t {
+        display: flex; align-items: center; gap: 10px; width: 100%;
+        background: none; border: none; padding: 0; margin: 0; cursor: pointer; text-align: left;
+        font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit;
+    }
+    .usr-sec-t:focus-visible { outline: 2px solid #59a8c4; outline-offset: 6px; border-radius: 6px; }
+    .usr-sec-n { min-width: 0; }
+    .usr-sec-c {
+        margin-left: auto; flex-shrink: 0;
+        font-family: var(--font-body); font-size: .7rem; font-weight: 600; letter-spacing: .3px; text-transform: none;
+        color: var(--text-secondary);
+    }
+    .usr-sec-c .b { color: #ffce7a; }
+    .usr-sec-chev { flex-shrink: 0; font-size: .8rem; color: var(--text-secondary) !important; transition: transform .2s ease; }
+    .usr-sec-c:empty + .usr-sec-chev { margin-left: auto; }
+    .usr-sec.cerrada .usr-sec-chev { transform: rotate(-90deg); }
+    .usr-sec-t:hover .usr-sec-chev { color: var(--text-primary) !important; }
+    .usr-sub-h {
+        font-family: var(--font-heading); font-size: .82rem; font-weight: 800; text-transform: uppercase;
+        letter-spacing: 1.5px; color: var(--text-primary); margin: 0 0 14px; display: flex; align-items: center; gap: 8px;
+    }
+    .usr-sub-h i { color: #59a8c4; }
+    .usr-sub-h--sep { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--glass-border); }
+
     /* Estrategia mensual (editor) */
     .es-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .es-copy-f { display: flex; align-items: flex-end; }
-    .es-form .rx-f textarea { min-height: 150px; }
+    .es-form .rx-f textarea { min-height: 130px; font-family: var(--font-body); font-size: .86rem; }
     .es-form .rx-f #es-objetivo { min-height: 84px; }
     .es-item .es-tag {
         margin-left: 6px; font-size: .62rem; font-weight: 700; letter-spacing: 1px;
         text-transform: uppercase; color: #7fd8a4;
     }
     .es-item .es-tag.prox { color: #ffce7a; }
+    .es-item .es-tag.sin { color: var(--text-secondary); }
+    #es-gen:disabled, #es-adj-btn:disabled, #es-save:disabled { cursor: wait; }
+    .es-adj { margin-top: 18px; padding-top: 16px; border-top: 1px dashed rgba(89,168,196,.35); }
+    .es-adj label { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-secondary); margin-bottom: 6px; }
+    .es-adj-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .es-adj-row input {
+        flex: 1 1 260px; min-width: 0; padding: 11px 13px; border-radius: 10px;
+        border: 1px solid var(--glass-border); background: rgba(255,255,255,.04);
+        color: var(--text-primary); font-family: var(--font-body); font-size: .86rem;
+    }
+    .es-adj-row input:focus { outline: none; border-color: #59a8c4; box-shadow: 0 0 0 2px rgba(89,168,196,.25); }
+    .es-avisos {
+        margin-bottom: 18px; padding: 14px 16px; border-radius: 12px;
+        border: 1px solid rgba(255,206,122,.35); background: rgba(255,206,122,.06);
+    }
+    .es-avisos-t { font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #ffce7a; margin-bottom: 8px; }
+    .es-avisos-t span { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--text-secondary); }
+    .es-avisos ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+    .es-avisos li { color: #d5dbe1; font-size: .84rem; line-height: 1.55; overflow-wrap: anywhere; }
+    .es-prev-vacia {
+        padding: 26px 20px; border-radius: 14px; text-align: center;
+        border: 1px dashed var(--glass-border); color: var(--text-secondary); font-size: .86rem; line-height: 1.6;
+    }
+    .es-prev-vacia i { display: block; font-size: 1.3rem; color: #59a8c4; margin-bottom: 8px; }
 
     /* ===== Reporte ===== */
     #report-area { display: none; }
@@ -293,9 +346,10 @@
                 <div class="usr-meta" id="usr-meta"></div>
             </div>
 
-            <div class="usr-card" id="es-card">
-                <h2><i class="fas fa-chess-knight"></i> Estrategia mensual de pauta</h2>
-                <p class="gen-hint" style="margin:-6px 0 16px">Una por mes. Aparece en la pestaña <strong>Estrategia</strong> de su panel, con las recomendaciones al final. El cliente solo ve las <strong>publicadas</strong>; las nuevas se guardan como borrador.</p>
+            <div class="usr-card usr-sec" id="es-card" data-sec="estrategia">
+                <h2 class="usr-sec-h"><button type="button" class="usr-sec-t" aria-expanded="true" aria-controls="es-body"><i class="fas fa-chess-knight"></i> <span class="usr-sec-n">Estrategia mensual de pauta</span><span class="usr-sec-c" id="es-count"></span><i class="fas fa-chevron-down usr-sec-chev" aria-hidden="true"></i></button></h2>
+                <div class="usr-sec-b" id="es-body">
+                <p class="gen-hint" style="margin:-6px 0 16px">Una por mes. Escribe tus apuntes y la IA arma la estrategia completa. El cliente la ve en la pestaña <strong>Estrategia</strong> de su panel, con las recomendaciones al final, solo cuando la <strong>publicas</strong>. Tus apuntes nunca los ve.</p>
                 <div class="hist-list" id="es-list"><span class="hist-empty">Cargando estrategias…</span></div>
                 <div class="gen-actions">
                     <button type="button" class="gen-btn" id="es-new"><i class="fas fa-plus"></i> Nueva estrategia</button>
@@ -304,59 +358,74 @@
 
                 <form class="rx-form es-form" id="es-form" hidden novalidate>
                     <h3 id="es-form-t">Nueva estrategia</h3>
-                    <p class="gen-hint" style="margin:-6px 0 16px">Formato en todos los campos: línea en blanco = párrafo nuevo · <code>- texto</code> viñeta · <code>1. Título: texto</code> paso · <code>&gt; texto</code> frase destacada · <code>**texto**</code> negrita. Los campos vacíos no se muestran al cliente.</p>
+                    <p class="gen-hint" style="margin:-6px 0 16px">Escribe como te salga: frases sueltas, ideas, cifras, abreviaturas. La IA las ordena, completa lo que falte con criterio profesional y redacta la estrategia. Si pegas guiones, copys o enlaces, los conserva tal cual. Puedes dejar temas vacíos.</p>
                     <div class="rx-grid es-grid">
                         <div class="rx-f">
                             <label for="es-mes">Mes</label>
                             <input type="month" id="es-mes" required placeholder="AAAA-MM" pattern="\d{4}-\d{2}">
                         </div>
                         <div class="rx-f es-copy-f">
-                            <button type="button" class="rx-btn2" id="es-copy" hidden><i class="fas fa-copy"></i> <span>Copiar del mes anterior</span></button>
+                            <button type="button" class="rx-btn2" id="es-copy" hidden><i class="fas fa-copy"></i> <span>Copiar apuntes del mes anterior</span></button>
                         </div>
                         <div class="rx-f rx-wide">
                             <label for="es-objetivo">Objetivo del mes</label>
-                            <textarea id="es-objetivo" maxlength="600" placeholder="Ej. Conseguir 120 mensajes de personas interesadas en el plan de ortodoncia, con un costo por mensaje menor a $4.000."></textarea>
-                            <p class="gen-hint">Es lo primero que lee el cliente. Hace falta para publicar.</p>
+                            <textarea id="es-objetivo" maxlength="2000" placeholder="Ej. vender más por la página y por WhatsApp, que el algoritmo aprenda qué público compra"></textarea>
                         </div>
                         <div class="rx-f">
                             <label for="es-presupuesto">Inversión</label>
-                            <textarea id="es-presupuesto" maxlength="2000" placeholder="Total: $2.500.000&#10;- Meta Ads: 70 % (mensajes a WhatsApp)&#10;- Google Ads: 30 % (búsqueda)"></textarea>
-                            <p class="gen-hint"><code>Total: $…</code> sale como cifra destacada · <code>- Canal: 70 %</code> arma la barra de reparto (si suman 100 % o menos).</p>
+                            <textarea id="es-presupuesto" maxlength="2000" placeholder="Ej. 100k por semana, todo a Meta&#10;o: 2.5M el mes, 70 meta 30 google"></textarea>
                         </div>
                         <div class="rx-f">
-                            <label for="es-metas">Metas del mes</label>
-                            <textarea id="es-metas" maxlength="2000" placeholder="Mensajes: 120&#10;Costo por mensaje: menos de $4.000&#10;Citas agendadas: 30"></textarea>
-                            <p class="gen-hint">Cada línea <code>Nombre: valor</code> es una tarjeta de meta.</p>
+                            <label for="es-metas">Metas</label>
+                            <textarea id="es-metas" maxlength="2000" placeholder="Ej. 30 ventas y costo por venta menor a 20k&#10;o: mes de prueba, sacar metas con los datos"></textarea>
                         </div>
                         <div class="rx-f">
                             <label for="es-campanas">Campañas y públicos</label>
-                            <textarea id="es-campanas" maxlength="4000" placeholder="- **Mensajes a WhatsApp**: mujeres de 25 a 45 años en Medellín, interesadas en estética dental.&#10;- **Remarketing**: quienes vieron los videos o visitaron la web en los últimos 30 días."></textarea>
+                            <textarea id="es-campanas" maxlength="6000" placeholder="Ej. públicos: fitness, familias, comida saludable, gimnasios&#10;campaña a WhatsApp y otra de compras en la página&#10;remarketing la semana 4"></textarea>
                         </div>
                         <div class="rx-f">
                             <label for="es-creativos">Creativos</label>
-                            <textarea id="es-creativos" maxlength="4000" placeholder="- 3 videos cortos: antes y después, testimonio y la doctora explicando el proceso.&#10;- 2 carruseles con precios y formas de pago."></textarea>
+                            <textarea id="es-creativos" maxlength="8000" placeholder="Ej. video de 15 s mostrando el producto, estático con el precio del combo…&#10;Pega aquí guiones, copys y enlaces completos."></textarea>
                         </div>
                         <div class="rx-f rx-wide">
                             <label for="es-calendario">Calendario</label>
-                            <textarea id="es-calendario" maxlength="4000" placeholder="Semana 1: lanzamos las campañas y probamos 3 anuncios&#10;Semana 2: apagamos los que no funcionan y subimos el presupuesto del mejor&#10;Semana 3: remarketing&#10;Semana 4: informe y ajustes para el próximo mes"></textarea>
-                            <p class="gen-hint">Una línea por etapa: <code>Semana 1: qué pasa</code>.</p>
+                            <textarea id="es-calendario" maxlength="4000" placeholder="Ej. s1 lanzamos, s2 analizamos los públicos, s3 todo al que mejor funcione, s4 remarketing"></textarea>
+                        </div>
+                        <div class="rx-f rx-wide">
+                            <label for="es-ideas">Ideas sueltas y contexto</label>
+                            <textarea id="es-ideas" maxlength="8000" placeholder="Lo que sepas del cliente y del mes: qué funcionó antes, promociones, fechas especiales, dudas, ideas para probar…"></textarea>
                         </div>
                     </div>
                     <div class="gen-actions">
-                        <button type="submit" class="gen-btn" id="es-save"><i class="fas fa-floppy-disk"></i> Guardar</button>
-                        <button type="button" class="rx-btn2" id="es-cancel">Cancelar</button>
+                        <button type="button" class="gen-btn" id="es-gen"><i class="fas fa-wand-magic-sparkles"></i> <span>Generar estrategia con IA</span></button>
+                        <button type="submit" class="rx-btn2" id="es-save"><i class="fas fa-floppy-disk"></i> Guardar apuntes</button>
+                        <button type="button" class="rx-btn2" id="es-cancel">Cerrar</button>
                         <span class="gen-msg" id="es-form-msg" role="status" aria-live="polite"></span>
+                    </div>
+                    <div class="es-adj" id="es-adj" hidden>
+                        <label for="es-adj-txt">¿Algo que cambiar en la estrategia generada?</label>
+                        <div class="es-adj-row">
+                            <input type="text" id="es-adj-txt" maxlength="2000" placeholder="Ej. sube la meta de ventas a 40 y adelanta el remarketing a la semana 3">
+                            <button type="button" class="rx-btn2" id="es-adj-btn"><i class="fas fa-pen-nib"></i> Ajustar con IA</button>
+                        </div>
+                        <p class="gen-hint">Cambia solo lo que pidas y deja igual el resto. Para empezar de cero, corrige los apuntes y usa «Generar de nuevo».</p>
                     </div>
                 </form>
 
                 <div class="rx-prev" id="es-prev-wrap" hidden>
-                    <p class="rx-prev-t"><i class="fas fa-eye"></i> Así la verá el cliente <span>(mientras sea borrador, él no la ve)</span></p>
+                    <div class="es-avisos" id="es-avisos" hidden>
+                        <p class="es-avisos-t"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Para revisar antes de publicar <span>(solo lo ves tú)</span></p>
+                        <ul id="es-avisos-l"></ul>
+                    </div>
+                    <p class="rx-prev-t"><i class="fas fa-eye"></i> Así la verá el cliente <span id="es-prev-sub">(mientras sea borrador, él no la ve)</span></p>
                     <div id="es-prev"></div>
+                </div>
                 </div>
             </div>
 
-            <div class="usr-card" id="rx-card">
-                <h2><i class="fas fa-lightbulb"></i> Recomendaciones para el cliente</h2>
+            <div class="usr-card usr-sec" id="rx-card" data-sec="recomendaciones">
+                <h2 class="usr-sec-h"><button type="button" class="usr-sec-t" aria-expanded="true" aria-controls="rx-body"><i class="fas fa-lightbulb"></i> <span class="usr-sec-n">Recomendaciones para el cliente</span><span class="usr-sec-c" id="rx-count"></span><i class="fas fa-chevron-down usr-sec-chev" aria-hidden="true"></i></button></h2>
+                <div class="usr-sec-b" id="rx-body">
                 <p class="gen-hint" style="margin:-6px 0 16px">Aparecen en su panel como una sección desplegable. El cliente solo ve las <strong>publicadas</strong>; las nuevas se guardan como borrador.</p>
                 <div class="hist-list" id="rx-list"><span class="hist-empty">Cargando recomendaciones…</span></div>
                 <div class="gen-actions">
@@ -415,10 +484,13 @@
                     <p class="rx-prev-t"><i class="fas fa-eye"></i> Así lo verá el cliente <span>(los borradores salen marcados y él no los ve)</span></p>
                     <div id="rx-prev"></div>
                 </div>
+                </div>
             </div>
 
-            <div class="usr-card">
-                <h2><i class="fas fa-wand-magic-sparkles"></i> Generar reporte de pauta con IA</h2>
+            <div class="usr-card usr-sec" id="rep-card" data-sec="reportes">
+                <h2 class="usr-sec-h"><button type="button" class="usr-sec-t" aria-expanded="true" aria-controls="rep-body"><i class="fas fa-chart-column"></i> <span class="usr-sec-n">Reportes de pauta</span><span class="usr-sec-c" id="rep-count"></span><i class="fas fa-chevron-down usr-sec-chev" aria-hidden="true"></i></button></h2>
+                <div class="usr-sec-b" id="rep-body">
+                <h3 class="usr-sub-h"><i class="fas fa-wand-magic-sparkles"></i> Generar reporte con IA</h3>
                 <div class="gen-grid">
                     <div>
                         <label for="gen-periodo">Período</label>
@@ -442,11 +514,10 @@
                     <button type="button" class="gen-btn" id="gen-btn"><i class="fas fa-bolt"></i> Generar reporte</button>
                     <span class="gen-msg" id="gen-msg" role="status" aria-live="polite"></span>
                 </div>
-            </div>
 
-            <div class="usr-card">
-                <h2><i class="fas fa-clock-rotate-left"></i> Historial de reportes</h2>
+                <h3 class="usr-sub-h usr-sub-h--sep"><i class="fas fa-clock-rotate-left"></i> Historial de reportes</h3>
                 <div class="hist-list" id="hist-list"><span class="hist-empty">Aún no hay reportes para este cliente.</span></div>
+                </div>
             </div>
 
             <div id="report-area">
@@ -469,7 +540,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js" defer></script>
     <script src="/assets/js/report-render.js?v=1.2" defer></script>
     <script src="/assets/js/recs-render.js?v=1.0" defer></script>
-    <script src="/assets/js/estrategia-render.js?v=1.0" defer></script>
+    <script src="/assets/js/estrategia-render.js?v=2.0" defer></script>
     <script>
     document.addEventListener('DOMContentLoaded', function () {
         'use strict';
@@ -504,6 +575,7 @@
 
         /* ===== Render del reporte (renderer compartido) ===== */
         function renderReport(rep, meta) {
+            secAbrir('rep-card');
             var shell = document.getElementById('rep-shell');
             var area = document.getElementById('report-area');
             area.classList.add('show');
@@ -593,7 +665,8 @@
                 .order('created_at', { ascending: false })
                 .then(function (r) {
                     var list = document.getElementById('hist-list');
-                    if (r.error) { list.innerHTML = '<span class="hist-empty">No se pudo cargar el historial: ' + esc(r.error.message) + '</span>'; return; }
+                    if (r.error) { secCuenta('rep-count', null); list.innerHTML = '<span class="hist-empty">No se pudo cargar el historial: ' + esc(r.error.message) + '</span>'; return; }
+                    secCuenta('rep-count', (r.data || []).length, (r.data || []).filter(function (x) { return x.status !== 'publicado'; }).length, 'reporte', 'reportes');
                     if (!r.data || !r.data.length) { list.innerHTML = '<span class="hist-empty">Aún no hay reportes para este cliente.</span>'; return; }
                     list.innerHTML = r.data.map(function (rep) {
                         var pub = rep.status === 'publicado';
@@ -770,6 +843,7 @@
             var pubAll = document.getElementById('rx-pub-all');
             pubAll.hidden = !bor;
             pubAll.querySelector('span').textContent = bor === 1 ? 'Publicar el borrador' : 'Publicar los ' + bor + ' borradores';
+            secCuenta('rx-count', recRows.length, bor, 'recomendación', 'recomendaciones');
             if (!recRows.length) {
                 list.innerHTML = '<span class="hist-empty">Este cliente aún no tiene recomendaciones.</span>';
                 return;
@@ -803,6 +877,7 @@
                             ? 'Falta crear la tabla de recomendaciones: ejecuta supabase/setup-recommendations.sql en el SQL Editor de Supabase.'
                             : 'No se pudieron cargar las recomendaciones: ' + esc(r.error.message)) + '</span>';
                         document.getElementById('rx-new').disabled = falta;
+                        secCuenta('rx-count', null);
                         return;
                     }
                     recRows = r.data || [];
@@ -926,12 +1001,60 @@
             loadRecs();
         }
 
+        /* ===== Secciones que se contraen ===== */
+        // Estrategia, recomendaciones y reportes. Se recuerda cómo las dejaste
+        // (en este navegador, para todos los clientes).
+        var SEC_KEY = 'motor.gestion.usuario.cerradas';
+        function secCerradas() {
+            try { var v = JSON.parse(localStorage.getItem(SEC_KEY) || '[]'); return Array.isArray(v) ? v : []; }
+            catch (e) { return []; }
+        }
+        function secAplicar(card, abierta) {
+            var btn = card.querySelector('.usr-sec-t');
+            var cuerpo = document.getElementById(btn.getAttribute('aria-controls'));
+            card.classList.toggle('cerrada', !abierta);
+            btn.setAttribute('aria-expanded', abierta ? 'true' : 'false');
+            cuerpo.hidden = !abierta;
+            // Un reporte abierto se cierra con su sección.
+            if (!abierta && card.id === 'rep-card') document.getElementById('report-area').classList.remove('show');
+        }
+        function secAbrir(id) {
+            var card = document.getElementById(id);
+            if (card && card.classList.contains('cerrada')) secAlternar(card);
+        }
+        function secAlternar(card) {
+            var abierta = card.classList.contains('cerrada');
+            secAplicar(card, abierta);
+            var cerradas = secCerradas().filter(function (k) { return k !== card.getAttribute('data-sec'); });
+            if (!abierta) cerradas.push(card.getAttribute('data-sec'));
+            try { localStorage.setItem(SEC_KEY, JSON.stringify(cerradas)); } catch (e) { /* sin almacenamiento */ }
+        }
+        function bindSecciones() {
+            var cerradas = secCerradas();
+            document.querySelectorAll('.usr-sec').forEach(function (card) {
+                secAplicar(card, cerradas.indexOf(card.getAttribute('data-sec')) < 0);
+                card.querySelector('.usr-sec-t').addEventListener('click', function () { secAlternar(card); });
+            });
+        }
+        // Resumen en el encabezado, para verlo con la sección cerrada.
+        function secCuenta(id, total, borradores, singular, plural) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            if (total == null) { el.textContent = ''; return; }
+            el.innerHTML = total + ' ' + esc(total === 1 ? singular : plural) +
+                (borradores ? ' · <span class="b">' + borradores + (borradores === 1 ? ' borrador' : ' borradores') + '</span>' : '');
+        }
+
         /* ===== Estrategia mensual de pauta ===== */
-        var EST_COLS = 'id, mes, objetivo, presupuesto, campanas, creativos, metas, calendario, status, created_at, updated_at';
-        var EST_CAMPOS = ['objetivo', 'presupuesto', 'metas', 'campanas', 'creativos', 'calendario'];
+        // Apuntes del equipo → la Edge Function generate-strategy arma con IA la
+        // estrategia (columna contenido) que ve el cliente al publicarla.
+        var EST_COLS = 'id, mes, objetivo, presupuesto, campanas, creativos, metas, calendario, ideas, contenido, avisos, generada_at, status, created_at, updated_at';
+        var EST_CAMPOS = ['objetivo', 'presupuesto', 'metas', 'campanas', 'creativos', 'calendario', 'ideas'];
         var estRows = [];          // la más reciente primero
         var estEditing = null;     // id en edición, 'nuevo' o null (formulario cerrado)
         var estInicial = '';       // el formulario tal como se abrió, para saber si hay cambios
+        var estOcupado = false;    // generando o ajustando con IA
+        var estContexto = {};      // id → con qué informe y estrategia se generó (solo esta sesión)
 
         function pad2(n) { return (n < 10 ? '0' : '') + n; }
         function mesHoy() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-01'; }
@@ -951,16 +1074,20 @@
             return mm >= 1 && mm <= 12 ? y + '-' + pad2(mm) + '-01' : '';
         }
         function esEl(c) { return document.getElementById('es-' + c); }
-        function esDraft() {
-            var d = { mes: mesDeInput(esEl('mes').value) };
+        function esApuntes() {
+            var d = {};
             EST_CAMPOS.forEach(function (c) { d[c] = esEl(c).value.replace(/\s+$/, ''); });
             return d;
         }
+        function esLargo(d) { return EST_CAMPOS.reduce(function (n, c) { return n + d[c].trim().length; }, 0); }
         function esFoto() {
             return [esEl('mes').value].concat(EST_CAMPOS.map(function (c) { return esEl(c).value; })).join('\u0001');
         }
         function esCambios() { return !!estEditing && esFoto() !== estInicial; }
         function esFila(id) { return estRows.filter(function (r) { return r.id === id; })[0] || null; }
+        function esGenerada(r) { return !!r && !!r.contenido && typeof r.contenido === 'object'; }
+        // Publicada antes de la IA: el cliente ve sus campos tal cual.
+        function esManualPublicada(r) { return !!r && r.status === 'publicado' && !esGenerada(r); }
         // Mes por defecto de una estrategia nueva: el actual si aún no tiene; si
         // ya la tiene, el siguiente a la más reciente.
         function esMesLibre() {
@@ -969,7 +1096,7 @@
             if (usados.indexOf(hoy) < 0) return hoy;
             return mesSiguiente(usados.reduce(function (m, x) { return x > m ? x : m; }, hoy));
         }
-        // De qué estrategia copiar: la última anterior al mes elegido (o la más reciente).
+        // De qué estrategia copiar los apuntes: la última anterior al mes elegido (o la más reciente).
         function esFuente() {
             var mes = mesDeInput(esEl('mes').value);
             return estRows.filter(function (r) { return mes && r.mes < mes; })[0] || estRows[0] || null;
@@ -978,28 +1105,54 @@
             var btn = document.getElementById('es-copy');
             var src = estEditing === 'nuevo' ? esFuente() : null;
             btn.hidden = !src;
-            if (src) btn.querySelector('span').textContent = 'Copiar de ' + mesTxt(src.mes);
+            if (src) btn.querySelector('span').textContent = 'Copiar apuntes de ' + mesTxt(src.mes);
         }
         function esErr(err, mes) {
-            if (err.code === '23505') return 'Ya hay una estrategia de ' + mesTxt(mes) + ' para este cliente. Ábrela desde la lista para editarla.';
-            if (err.code === '23514') return 'Escribe el objetivo del mes antes de publicar.';
+            if (err.code === '23505') return 'Ya hay una estrategia de ' + mesTxt(mes) + ' para este cliente. Ábrela desde la lista.';
+            if (err.code === '23514' && /publicada_con/.test(err.message || '')) return 'Genera la estrategia con IA antes de publicarla.';
             return err.message;
+        }
+        // Botones del formulario según el estado de la estrategia abierta.
+        function esSyncBotones() {
+            var row = estEditing && estEditing !== 'nuevo' ? esFila(estEditing) : null;
+            var gen = esGenerada(row);
+            document.getElementById('es-gen').querySelector('span').textContent = gen ? 'Generar de nuevo' : 'Generar estrategia con IA';
+            document.getElementById('es-adj').hidden = !gen;
+            ['es-gen', 'es-save', 'es-adj-btn', 'es-new', 'es-copy'].forEach(function (id) { document.getElementById(id).disabled = estOcupado; });
         }
 
         function esPreview() {
             var wrap = document.getElementById('es-prev-wrap');
             wrap.hidden = !estEditing || !window.MotorEstrategia;
             if (wrap.hidden) return;
-            var base = estEditing === 'nuevo' ? { status: 'borrador' } : (esFila(estEditing) || { status: 'borrador' });
-            var d = esDraft();
-            if (!d.mes) d.mes = base.mes || '';
-            MotorEstrategia.render(document.getElementById('es-prev'), Object.assign({}, base, d), { estado: true });
+            var row = estEditing === 'nuevo' ? null : esFila(estEditing);
+            var prev = document.getElementById('es-prev');
+            var sub = document.getElementById('es-prev-sub');
+            var avisos = esGenerada(row) && Array.isArray(row.avisos) ? row.avisos.filter(function (a) { return typeof a === 'string' && a.trim(); }) : [];
+            document.getElementById('es-avisos').hidden = !avisos.length;
+            document.getElementById('es-avisos-l').innerHTML = avisos.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('');
+            if (esGenerada(row)) {
+                sub.textContent = row.status === 'publicado' ? '(publicada: es lo que ve ahora)' : '(mientras sea borrador, él no la ve)';
+                MotorEstrategia.render(prev, row, { estado: true });
+            } else if (esManualPublicada(row)) {
+                // Escrita a mano antes de la IA: se ve con lo que hay en el formulario.
+                sub.textContent = '(publicada antes de la IA: ve estos campos tal cual)';
+                var d = esApuntes();
+                d.mes = mesDeInput(esEl('mes').value) || row.mes;
+                MotorEstrategia.render(prev, Object.assign({}, row, d), { estado: true });
+            } else {
+                sub.textContent = '';
+                prev.innerHTML = '<div class="es-prev-vacia"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>' +
+                    'Cuando generes la estrategia con IA, aquí verás cómo la verá el cliente.</div>';
+            }
         }
         var esTimer = null;
         function esPreviewSoon() { clearTimeout(esTimer); esTimer = setTimeout(esPreview, 180); }
 
         function esRenderList() {
             var list = document.getElementById('es-list');
+            var bor = estRows.filter(function (r) { return r.status !== 'publicado'; }).length;
+            secCuenta('es-count', estRows.length, bor, 'estrategia', 'estrategias');
             if (!estRows.length) {
                 list.innerHTML = '<span class="hist-empty">Este cliente aún no tiene estrategias.</span>';
                 return;
@@ -1008,8 +1161,9 @@
             list.innerHTML = estRows.map(function (r) {
                 var pub = r.status === 'publicado';
                 var tag = r.mes === hoy ? '<span class="es-tag">Este mes</span>' : (r.mes === prox ? '<span class="es-tag prox">Próximo</span>' : '');
+                if (!esGenerada(r)) tag += '<span class="es-tag sin">' + (pub ? 'Sin IA' : 'Sin generar') + '</span>';
                 return '<div class="hist-item rx-item es-item" data-id="' + esc(r.id) + '">' +
-                    '<button type="button" class="h-open rx-edit" title="Editar"><i class="fas fa-pen"></i> ' + esc(mesTxt(r.mes)) + tag + '</button>' +
+                    '<button type="button" class="h-open rx-edit" title="Abrir"><i class="fas fa-pen"></i> ' + esc(mesTxt(r.mes)) + tag + '</button>' +
                     '<span class="h-status ' + (pub ? 'publicado' : 'borrador') + '">' + (pub ? 'Publicada' : 'Borrador') + '</span>' +
                     '<span class="rx-when">' + esc(fecha(r.updated_at || r.created_at)) + '</span>' +
                     '<button type="button" class="h-pub' + (pub ? ' des' : '') + '">' + (pub ? '<i class="fas fa-eye-slash"></i> Despublicar' : '<i class="fas fa-paper-plane"></i> Publicar') + '</button>' +
@@ -1026,37 +1180,43 @@
                 .then(function (r) {
                     var list = document.getElementById('es-list');
                     if (r.error) {
-                        var falta = r.error.code === 'PGRST205' || r.error.code === '42P01';
+                        var falta = r.error.code === 'PGRST205' || r.error.code === '42P01' || r.error.code === '42703';
                         list.innerHTML = '<span class="hist-empty">' + (falta
-                            ? 'Falta crear la tabla de estrategias: ejecuta supabase/setup-estrategias.sql en el SQL Editor de Supabase.'
+                            ? 'Falta actualizar la tabla de estrategias: ejecuta supabase/setup-estrategias.sql en el SQL Editor de Supabase.'
                             : 'No se pudieron cargar las estrategias: ' + esc(r.error.message)) + '</span>';
                         document.getElementById('es-new').disabled = falta;
+                        secCuenta('es-count', null);
                         return;
                     }
                     estRows = r.data || [];
                     esRenderList();
-                    if (estEditing) { esSyncCopy(); esPreview(); }
+                    if (estEditing) { esSyncCopy(); esSyncBotones(); esPreview(); }
+                }, function () {
+                    rxMsg('es-msg', 'No se pudieron cargar las estrategias: revisa tu conexión y recarga la página.', 'err');
                 });
         }
 
         function esOpenForm(row) {
+            if (estOcupado) return;
             if (esCambios() && !confirm('Tienes cambios sin guardar en la estrategia abierta. ¿Descartarlos?')) return;
             var form = document.getElementById('es-form');
             estEditing = row ? row.id : 'nuevo';
             document.getElementById('es-form-t').textContent = row ? 'Estrategia de ' + mesTxt(row.mes) : 'Nueva estrategia';
             esEl('mes').value = (row ? row.mes : esMesLibre()).slice(0, 7);
             EST_CAMPOS.forEach(function (c) { esEl(c).value = row ? (row[c] || '') : ''; });
-            rxMsg('es-form-msg', '');
+            esEl('adj-txt').value = '';
+            rxMsg('es-form-msg', row && row.generada_at ? 'Generada con IA el ' + fecha(row.generada_at) + '.' + esTextoContexto(estContexto[row.id]) : '', 'ok');
             rxMsg('es-msg', '');
             form.hidden = false;
             estInicial = esFoto();
             esSyncCopy();
+            esSyncBotones();
             esPreview();
             form.scrollIntoView({ behavior: 'smooth', block: 'start' });
             esEl('objetivo').focus({ preventScroll: true });
         }
         function esCloseForm(forzar) {
-            if (!forzar && esCambios() && !confirm('¿Descartar los cambios sin guardar?')) return false;
+            if (!forzar && esCambios() && !confirm('¿Descartar los cambios sin guardar en los apuntes?')) return false;
             estEditing = null;
             estInicial = '';
             document.getElementById('es-form').hidden = true;
@@ -1064,40 +1224,132 @@
             return true;
         }
 
+        function esTextoContexto(cx) {
+            if (!cx) return '';
+            var partes = [];
+            if (cx.informe) partes.push('el informe de ' + cx.informe);
+            if (cx.estrategia) partes.push('la estrategia de ' + cx.estrategia);
+            if (cx.estado === 'error') return ' No se pudo leer el mes anterior: se generó sin esa comparación.';
+            return partes.length ? ' Tuvo en cuenta ' + partes.join(' y ') + '.' : ' No había informe ni estrategia de los meses anteriores para darle continuidad.';
+        }
+
+        // Llama a la IA (modo 'generar' o 'ajustar') y deja la estrategia como borrador.
+        function esIA(modo, me) {
+            if (estOcupado) return;
+            var row = estEditing && estEditing !== 'nuevo' ? esFila(estEditing) : null;
+            var mes = mesDeInput(esEl('mes').value);
+            var apuntes = esApuntes();
+            var instruccion = esEl('adj-txt').value.trim();
+            if (!mes) { rxMsg('es-form-msg', 'Elige el mes de la estrategia (AAAA-MM).', 'err'); esEl('mes').focus(); return; }
+            var otra = estRows.filter(function (r) { return r.mes === mes && r.id !== estEditing; })[0];
+            if (otra) { rxMsg('es-form-msg', esErr({ code: '23505' }, mes), 'err'); esEl('mes').focus(); return; }
+            if (modo === 'generar' && esLargo(apuntes) < 20) {
+                rxMsg('es-form-msg', 'Escribe al menos el objetivo del mes o algunas ideas para que la IA arme la estrategia.', 'err');
+                esEl('objetivo').focus();
+                return;
+            }
+            if (modo === 'ajustar' && instruccion.length < 3) { rxMsg('es-form-msg', 'Escribe qué quieres cambiar.', 'err'); esEl('adj-txt').focus(); return; }
+            var avisos = [];
+            if (row && row.status === 'publicado') avisos.push('La estrategia de ' + mesTxt(row.mes) + ' está publicada. La versión nueva quedará como borrador para que la revises: mientras tanto el cliente no verá la estrategia de este mes.');
+            if (modo === 'generar' && esGenerada(row)) avisos.push('Se reemplaza la estrategia generada (con sus ajustes) por una nueva hecha a partir de los apuntes.');
+            if (avisos.length && !confirm(avisos.join('\n\n') + '\n\n¿Continuar?')) return;
+
+            var btn = document.getElementById(modo === 'ajustar' ? 'es-adj-btn' : 'es-gen');
+            var antes = btn.innerHTML;
+            estOcupado = true;
+            esSyncBotones();
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> ' + (modo === 'ajustar' ? 'Ajustando…' : 'Generando…') + ' (30–90 seg)';
+            rxMsg('es-form-msg', modo === 'ajustar' ? 'La IA está aplicando el ajuste…' : 'La IA está armando la estrategia con tus apuntes…', 'ok');
+
+            function fin() { estOcupado = false; btn.innerHTML = antes; esSyncBotones(); }
+            // Si la función alcanzó a crear la fila o a guardar los apuntes, el formulario la sigue.
+            function seguir(j) {
+                if (j && j.id && estEditing === 'nuevo') {
+                    estEditing = j.id;
+                    document.getElementById('es-form-t').textContent = 'Estrategia de ' + mesTxt(mes);
+                }
+                if (j && j.apuntes_guardados) estInicial = esFoto();
+            }
+            window.MotorAuth.client.functions.invoke('generate-strategy', {
+                body: {
+                    modo: modo, profile_id: profileId, mes: mes,
+                    estrategia_id: row ? row.id : (estEditing !== 'nuevo' ? estEditing : null),
+                    apuntes: apuntes, instruccion: modo === 'ajustar' ? instruccion : undefined
+                }
+            }).then(function (res) {
+                if (res.error) {
+                    var ctx = res.error.context;
+                    var mostrar = function (j) {
+                        fin();
+                        seguir(j);
+                        var guardados = j && j.apuntes_guardados ? ' Tus apuntes quedaron guardados.' : '';
+                        rxMsg('es-form-msg', ((j && j.error) || 'No se pudo generar la estrategia. Intenta de nuevo.') + guardados, 'err');
+                        loadEsts();
+                    };
+                    if (ctx && typeof ctx.json === 'function') ctx.json().then(mostrar, function () { mostrar(null); });
+                    else mostrar({ error: 'No se pudo generar la estrategia: ' + (res.error.message || 'error de red.') });
+                    return;
+                }
+                var data = res.data || {};
+                fin();
+                if (!data.contenido) { rxMsg('es-form-msg', 'La función no devolvió la estrategia. Revisa la configuración.', 'err'); return; }
+                seguir({ id: data.id, apuntes_guardados: true });
+                estContexto[data.id] = data.contexto || null;
+                if (modo === 'ajustar') esEl('adj-txt').value = '';
+                rxMsg('es-form-msg', (modo === 'ajustar' ? 'Ajuste aplicado.' : 'Estrategia generada.') +
+                    ' Quedó como BORRADOR: revísala abajo y publícala desde la lista.' +
+                    (modo === 'generar' ? esTextoContexto(data.contexto) : ''), 'ok');
+                loadEsts().then(function () {
+                    var prev = document.getElementById('es-prev-wrap');
+                    if (!prev.hidden) prev.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            }, function () {
+                fin();
+                rxMsg('es-form-msg', 'No se pudo contactar la función: revisa tu conexión e intenta de nuevo.', 'err');
+            });
+        }
+
         function bindEsts(me) {
             var form = document.getElementById('es-form');
             document.getElementById('es-new').addEventListener('click', function () { esOpenForm(null); });
-            document.getElementById('es-cancel').addEventListener('click', function () { esCloseForm(false); });
-            form.addEventListener('input', esPreviewSoon);
+            document.getElementById('es-cancel').addEventListener('click', function () { if (!estOcupado) esCloseForm(false); });
+            form.addEventListener('input', function (e) { if (e.target !== esEl('adj-txt')) esPreviewSoon(); });
             form.addEventListener('change', function (e) {
                 if (e.target === esEl('mes')) esSyncCopy();
                 esPreviewSoon();
             });
             esEl('mes').addEventListener('input', esSyncCopy);
+            document.getElementById('es-gen').addEventListener('click', function () { esIA('generar', me); });
+            document.getElementById('es-adj-btn').addEventListener('click', function () { esIA('ajustar', me); });
+            esEl('adj-txt').addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); esIA('ajustar', me); }
+            });
 
             document.getElementById('es-copy').addEventListener('click', function () {
                 var src = esFuente();
                 if (!src) return;
                 var hay = EST_CAMPOS.some(function (c) { return esEl(c).value.trim(); });
-                if (hay && !confirm('¿Reemplazar lo que escribiste con la estrategia de ' + mesTxt(src.mes) + '?')) return;
+                if (hay && !confirm('¿Reemplazar lo que escribiste con los apuntes de ' + mesTxt(src.mes) + '?')) return;
                 EST_CAMPOS.forEach(function (c) { esEl(c).value = src[c] || ''; });
-                rxMsg('es-form-msg', 'Copiada de ' + mesTxt(src.mes) + '. Ajusta lo que cambie este mes.', 'ok');
+                rxMsg('es-form-msg', 'Apuntes copiados de ' + mesTxt(src.mes) + '. Ajusta lo que cambie este mes.', 'ok');
                 esPreview();
             });
 
+            // Guardar apuntes sin generar.
             form.addEventListener('submit', function (e) {
                 e.preventDefault();
-                var d = esDraft();
+                if (estOcupado) return;
+                var d = esApuntes();
+                d.mes = mesDeInput(esEl('mes').value);
                 if (!d.mes) { rxMsg('es-form-msg', 'Elige el mes de la estrategia (AAAA-MM).', 'err'); esEl('mes').focus(); return; }
-                if (!EST_CAMPOS.some(function (c) { return d[c].trim(); })) {
-                    rxMsg('es-form-msg', 'Escribe al menos el objetivo del mes.', 'err'); esEl('objetivo').focus(); return;
-                }
+                if (!esLargo(d)) { rxMsg('es-form-msg', 'Escribe algún apunte antes de guardar.', 'err'); esEl('objetivo').focus(); return; }
                 var row = estEditing === 'nuevo' ? null : esFila(estEditing);
-                if (row && row.status === 'publicado' && !d.objetivo.trim()) {
+                if (esManualPublicada(row) && !d.objetivo.trim()) {
                     rxMsg('es-form-msg', 'Esta estrategia está publicada y necesita el objetivo del mes. Escríbelo, o despublícala primero.', 'err');
                     esEl('objetivo').focus();
                     return;
                 }
+                if (esManualPublicada(row) && !confirm('Esta estrategia se publicó antes de la IA: el cliente ve estos campos tal cual. ¿Guardar los cambios?')) return;
                 var otra = estRows.filter(function (r) { return r.mes === d.mes && r.id !== estEditing; })[0];
                 if (otra) { rxMsg('es-form-msg', esErr({ code: '23505' }, d.mes), 'err'); esEl('mes').focus(); return; }
 
@@ -1105,16 +1357,21 @@
                 var nueva = !row;
                 var db = window.MotorAuth.client.from('estrategias');
                 var q = nueva
-                    ? db.insert(Object.assign({ profile_id: profileId, created_by: me.id, status: 'borrador' }, d))
+                    ? db.insert(Object.assign({ profile_id: profileId, created_by: me.id, status: 'borrador' }, d)).select('id').single()
                     : db.update(d).eq('id', row.id);
                 btn.disabled = true;
                 q.then(function (r) {
                     btn.disabled = false;
                     if (r.error) { rxMsg('es-form-msg', 'No se pudo guardar: ' + esErr(r.error, d.mes), 'err'); return; }
-                    esCloseForm(true);
-                    rxMsg('es-msg', nueva
-                        ? 'Estrategia de ' + mesTxt(d.mes) + ' guardada como borrador. Publícala cuando quieras que el cliente la vea.'
-                        : 'Cambios guardados' + (row.status === 'publicado' ? ': el cliente ya ve la versión nueva.' : '.'), 'ok');
+                    if (nueva && r.data && r.data.id) {
+                        estEditing = r.data.id;
+                        document.getElementById('es-form-t').textContent = 'Estrategia de ' + mesTxt(d.mes);
+                    }
+                    estInicial = esFoto();
+                    rxMsg('es-form-msg', esGenerada(row)
+                        ? 'Apuntes guardados. La estrategia generada no cambia hasta que la generes de nuevo.'
+                        : esManualPublicada(row) ? 'Cambios guardados: el cliente ya ve la versión nueva.'
+                        : 'Apuntes guardados. Cuando quieras, genera la estrategia con IA.', 'ok');
                     loadEsts();
                 }, function () {
                     btn.disabled = false;
@@ -1125,7 +1382,7 @@
             // Acciones de cada fila (delegadas: la lista se repinta en cada carga).
             document.getElementById('es-list').addEventListener('click', function (e) {
                 var item = e.target.closest('.es-item');
-                if (!item) return;
+                if (!item || estOcupado) return;
                 var row = esFila(item.getAttribute('data-id'));
                 if (!row) return;
                 if (e.target.closest('.rx-edit')) { esOpenForm(row); return; }
@@ -1133,9 +1390,10 @@
                 if (pubBtn) {
                     var nuevo = row.status === 'publicado' ? 'borrador' : 'publicado';
                     if (nuevo === 'publicado') {
-                        if (!String(row.objetivo || '').trim()) { rxMsg('es-msg', 'Escribe el objetivo del mes antes de publicar la estrategia de ' + mesTxt(row.mes) + '.', 'err'); return; }
-                        if (estEditing === row.id && esCambios()) { rxMsg('es-msg', 'Guarda primero los cambios de la estrategia de ' + mesTxt(row.mes) + '.', 'err'); return; }
+                        if (!esGenerada(row)) { rxMsg('es-msg', 'Genera la estrategia de ' + mesTxt(row.mes) + ' con IA antes de publicarla: ábrela y usa «Generar estrategia con IA».', 'err'); return; }
                         if (!confirm('¿Publicar la estrategia de ' + mesTxt(row.mes) + '? El cliente la verá en su panel.')) return;
+                    } else if (!esGenerada(row) && !confirm('La estrategia de ' + mesTxt(row.mes) + ' se escribió antes de la IA. Si la despublicas, para volver a publicarla tendrás que generarla con IA. ¿Despublicarla?')) {
+                        return;
                     }
                     pubBtn.disabled = true;
                     window.MotorAuth.client.from('estrategias').update({ status: nuevo }).eq('id', row.id)
@@ -1150,7 +1408,7 @@
                     return;
                 }
                 if (e.target.closest('.h-del')) {
-                    if (!confirm('¿Eliminar la estrategia de ' + mesTxt(row.mes) + '? No se puede deshacer.')) return;
+                    if (!confirm('¿Eliminar la estrategia de ' + mesTxt(row.mes) + ' con sus apuntes? No se puede deshacer.')) return;
                     window.MotorAuth.client.from('estrategias').delete().eq('id', row.id)
                         .then(function (r) {
                             if (r.error) { rxMsg('es-msg', 'No se pudo eliminar: ' + r.error.message, 'err'); return; }
@@ -1161,9 +1419,9 @@
                 }
             });
 
-            // Una estrategia es texto largo: avisar antes de salir con cambios sin guardar.
+            // Avisar antes de salir con apuntes sin guardar o con la IA trabajando.
             window.addEventListener('beforeunload', function (e) {
-                if (esCambios()) { e.preventDefault(); e.returnValue = ''; }
+                if (esCambios() || estOcupado) { e.preventDefault(); e.returnValue = ''; }
             });
 
             loadEsts();
@@ -1187,6 +1445,7 @@
                         var p = pr.data;
                         loading.hidden = true;
                         content.hidden = false;
+                        bindSecciones();
                         document.getElementById('usr-name').textContent = p.full_name || '(sin nombre)';
                         document.getElementById('usr-email').textContent = p.email;
                         // Vista previa del panel de este usuario (el propio superadmin va a su panel normal).

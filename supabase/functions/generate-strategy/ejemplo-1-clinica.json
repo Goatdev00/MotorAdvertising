@@ -1,0 +1,76 @@
+{
+  "_ejemplo": "Estrategia de un cliente FICTICIO (clínica dental, plan Marketing Crecimiento, febrero 2027, 28 días), para mostrar la forma, la profundidad y el tono esperados; no copies sus datos. Hubo informe de enero 2027 (86 mensajes, $23.250 por mensaje, $2.000.000 invertidos; el video testimonio fue el anuncio con menor costo). Apuntes que la originaron: objetivo «mas valoraciones de ortodoncia invisible, que lleguen por wpp y agenden» · inversión «2.5M el mes, 70 meta 30 google» · metas «subir a 110 mensajes y bajar el costo x mensaje, 25 valoraciones agendadas» · campañas «meta mensajes wpp 25-45 medellin envigado interesados estetica dental, google busqueda ortodoncia invisible medellin, rmkt de los videos» · creativos «video doctora explicando el proceso 30s, testimonio paciente, carrusel precios desde $4.900.000 y financiacion 12 meses» · calendario «s1 lanzar video nuevo, s2 apagar lo malo, s3 subir presupuesto al mejor, s4 rmkt fuerte» · ideas «el testimonio fue lo que mejor funciono, probar mensaje de financiacion vs mensaje de resultado. necesitamos fotos antes y despues».",
+  "enfoque": "Convertir el interés en ortodoncia invisible en valoraciones agendadas, con un costo por mensaje menor",
+  "resumen": "Enero dejó 86 conversaciones por WhatsApp y una señal clara: el testimonio de una paciente es el anuncio que más confianza genera. En febrero llevamos ese aprendizaje a todas las campañas para conseguir 110 mensajes y 25 valoraciones agendadas de ortodoncia invisible. Combinamos Meta Ads, para llegar a adultos de Medellín y Envigado interesados en estética dental, con Google Ads, para estar presentes cuando alguien busca el tratamiento. La inversión de $2.500.000 se reparte 70 % en Meta y 30 % en Google, y a mitad de mes se concentra en lo que mejor funcione. Medimos el mes por mensajes, costo por mensaje y valoraciones agendadas.",
+  "plataformas": ["Meta Ads", "Google Ads"],
+  "punto_de_partida": {
+    "texto": "En enero la pauta generó 86 conversaciones por WhatsApp con una inversión de $2.000.000. El video testimonio fue el anuncio con menor costo por mensaje, y de ahí parte este mes: más prueba social y un mensaje de financiación que responda a la principal duda sobre el precio.",
+    "datos": [
+      { "label": "Mensajes en enero", "valor": "86" },
+      { "label": "Costo por mensaje en enero", "valor": "$23.250" },
+      { "label": "Inversión en enero", "valor": "$2.000.000" }
+    ]
+  },
+  "objetivo": {
+    "principal": "Conseguir 25 valoraciones agendadas de ortodoncia invisible a partir de 110 conversaciones por WhatsApp, con un costo por mensaje menor que el de enero.",
+    "secundarios": [
+      "Saber qué mensaje convierte mejor: la financiación en 12 meses o el resultado del tratamiento.",
+      "Construir un público de remarketing con quienes vieron los videos para los próximos meses."
+    ]
+  },
+  "metas": [
+    { "indicador": "Valoraciones agendadas", "meta": "25", "referencia": null, "detalle": "Citas de valoración confirmadas por la clínica a partir de los mensajes de la pauta." },
+    { "indicador": "Mensajes por WhatsApp", "meta": "110", "referencia": "86 en enero 2027", "detalle": null },
+    { "indicador": "Costo por mensaje", "meta": "Menos de $23.250", "referencia": "$23.250 en enero 2027", "detalle": null }
+  ],
+  "metas_nota": null,
+  "inversion": {
+    "total": "$2.500.000 en el mes",
+    "detalle": "$500.000 más que en enero, para sumar Google Ads sin quitarle alcance a Meta.",
+    "reparto": [
+      { "destino": "Meta Ads", "porcentaje": 70, "monto": "$1.750.000", "detalle": "Mensajes a WhatsApp y remarketing de los videos." },
+      { "destino": "Google Ads", "porcentaje": 30, "monto": "$750.000", "detalle": "Búsqueda de ortodoncia invisible en Medellín." }
+    ],
+    "ritmo": "Las dos primeras semanas la inversión se reparte de forma pareja entre los anuncios para comparar. Desde la semana 3 subimos el presupuesto del anuncio y del mensaje ganadores, y la semana 4 refuerza el remarketing."
+  },
+  "publicos": [
+    { "nombre": "Adultos que cuidan su sonrisa", "descripcion": "Hombres y mujeres de 25 a 45 años en Medellín y Envigado con interés en estética dental, que quieren corregir su sonrisa sin brackets visibles.", "intereses": ["Estética dental", "Ortodoncia", "Blanqueamiento dental", "Cuidado personal"] },
+    { "nombre": "Quienes ya buscan el tratamiento", "descripcion": "Personas que buscan en Google ortodoncia invisible en Medellín: tienen la necesidad clara y comparan opciones.", "intereses": ["ortodoncia invisible medellín", "alineadores transparentes", "precio ortodoncia invisible"] },
+    { "nombre": "Quienes ya nos conocen", "descripcion": "Personas que vieron al menos la mitad de nuestros videos o escribieron sin agendar: ya conocen la clínica y necesitan un último empujón.", "intereses": ["Reproducciones de video del 50 %", "Conversaciones sin cita"] }
+  ],
+  "campanas": [
+    { "nombre": "Mensajes a WhatsApp", "plataforma": "Meta Ads", "objetivo": "Conversaciones por WhatsApp para agendar la valoración.", "publico": "Adultos que cuidan su sonrisa", "mensaje": "Una sonrisa alineada sin brackets visibles, con financiación en 12 meses.", "formatos": ["Video vertical", "Carrusel"], "presupuesto": "50 % · $1.250.000", "kpi": "Costo por mensaje" },
+    { "nombre": "Búsqueda: ortodoncia invisible", "plataforma": "Google Ads", "objetivo": "Visitas y llamadas de quienes buscan el tratamiento.", "publico": "Quienes ya buscan el tratamiento", "mensaje": "Valoración de ortodoncia invisible en Medellín, con financiación en 12 meses.", "formatos": ["Anuncios de búsqueda"], "presupuesto": "30 % · $750.000", "kpi": "Costo por contacto" },
+    { "nombre": "Remarketing de videos", "plataforma": "Meta Ads", "objetivo": "Convertir en mensajes a quienes ya vieron los videos.", "publico": "Quienes ya nos conocen", "mensaje": "El testimonio y los precios: lo que falta para decidir.", "formatos": ["Video vertical", "Carrusel"], "presupuesto": "20 % · $500.000", "kpi": "Costo por mensaje" }
+  ],
+  "creativos": [
+    { "pieza": "Video: la doctora explica el tratamiento", "formato": "Video vertical 9:16 · 30 segundos", "idea": "La doctora cuenta en lenguaje sencillo cómo funciona la ortodoncia invisible y cuánto dura, para resolver las dudas antes del primer mensaje.", "especificaciones": ["Grabación en el consultorio, con luz natural y subtítulos.", "Cierra con la invitación a escribir por WhatsApp."], "guion": [], "textos": [], "campanas": ["Mensajes a WhatsApp"] },
+    { "pieza": "Video: testimonio de paciente", "formato": "Video vertical 9:16", "idea": "Una paciente cuenta su experiencia con el tratamiento. Es el anuncio que mejor funcionó en enero y la base del remarketing.", "especificaciones": [], "guion": [], "textos": [], "campanas": ["Mensajes a WhatsApp", "Remarketing de videos"] },
+    { "pieza": "Carrusel: precios y financiación", "formato": "Carrusel 4:5", "idea": "Muestra el precio desde $4.900.000 y la financiación en 12 meses, para quitar la barrera del precio.", "especificaciones": ["Precio: desde $4.900.000.", "Financiación en 12 meses."], "guion": [], "textos": [], "campanas": ["Mensajes a WhatsApp", "Remarketing de videos"] }
+  ],
+  "calendario": [
+    { "etapa": "Semana 1", "fechas": "Del 1 al 7 de febrero", "foco": "Lanzar el video nuevo y las campañas del mes.", "acciones": ["Publicamos el video de la doctora junto al testimonio y el carrusel.", "Activamos la campaña de búsqueda en Google.", "Arrancamos la prueba de mensajes: financiación frente a resultado."] },
+    { "etapa": "Semana 2", "fechas": "Del 8 al 14 de febrero", "foco": "Medir y quedarnos con lo que funciona.", "acciones": ["Comparamos el costo por mensaje de cada anuncio y de cada mensaje.", "Pausamos los anuncios que no generan conversaciones."] },
+    { "etapa": "Semana 3", "fechas": "Del 15 al 21 de febrero", "foco": "Concentrar la inversión en el ganador.", "acciones": ["Subimos el presupuesto del anuncio y del mensaje con menor costo.", "Ajustamos las palabras clave de Google según las búsquedas que trajeron contactos."] },
+    { "etapa": "Semana 4", "fechas": "Del 22 al 28 de febrero", "foco": "Remarketing fuerte y cierre del mes.", "acciones": ["Reforzamos el remarketing con el testimonio y el carrusel de precios.", "Preparamos el informe de febrero y la estrategia de marzo."] }
+  ],
+  "pruebas": [
+    { "que": "Qué mensaje lleva a más conversaciones: el precio o el resultado.", "variantes": "Un mismo anuncio con dos textos: financiación en 12 meses frente a la sonrisa que se logra.", "decision": "Al cierre de la semana 2 nos quedamos con el de menor costo por mensaje y lo usamos en el resto del mes." }
+  ],
+  "optimizacion": [
+    "Revisamos cada dos días el costo por mensaje de cada anuncio y pausamos los que gastan sin generar conversaciones.",
+    "Si la frecuencia del público principal sube y el costo con ella, rotamos los creativos.",
+    "En Google revisamos cada semana las búsquedas reales y excluimos las que no tienen que ver con el tratamiento.",
+    "Desde la semana 3, el presupuesto se mueve hacia el anuncio y el mensaje ganadores."
+  ],
+  "necesitamos": [
+    "Fotos de antes y después de pacientes que autoricen su uso, antes del 10 de febrero.",
+    "Respuesta rápida a los mensajes de WhatsApp para no perder las valoraciones.",
+    "Saber cuántas valoraciones se agendan cada semana para medir la meta principal."
+  ],
+  "cierre": "Febrero construye sobre lo que enero enseñó: más prueba social, un mensaje que responde a la duda del precio y presencia en Google cuando alguien busca el tratamiento. Al cierre del mes medimos mensajes, costo y valoraciones agendadas, y con esos datos planeamos marzo.",
+  "avisos": [
+    "El reparto entre las campañas de Meta (50 % mensajes y 20 % remarketing) es una propuesta: confírmalo.",
+    "Confirmar con la clínica cómo nos reporta las valoraciones agendadas cada semana."
+  ]
+}

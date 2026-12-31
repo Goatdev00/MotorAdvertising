@@ -1,29 +1,334 @@
 /* ============================================================================
-   Estrategia mensual de pauta — renderer compartido (v1.0)
+   Estrategia mensual de pauta — renderer compartido (v2.0)
    ----------------------------------------------------------------------------
    Lo usan el panel del cliente (/paginas/perfil/, pestaña «Estrategia») y
-   Gestión → Perfil de usuario (vista previa del editor). Estilos en
-   /assets/css/estrategia.css. Los textos con formato usan MotorRecs.cuerpo
-   (/assets/js/recs-render.js, que debe cargarse antes): mismo formato que las
-   recomendaciones.
+   Gestión → Perfil de usuario (vista previa). Estilos en
+   /assets/css/estrategia.css.
 
    MotorEstrategia.render(contenedor, fila, opciones)
-     fila: una fila de public.estrategias (ver supabase/setup-estrategias.sql)
+     fila: una fila de public.estrategias (o de estrategias_publicadas()).
+       · Con fila.contenido (generado con IA por la Edge Function
+         generate-strategy): el documento completo, ver PROMPT.md de esa función.
+       · Sin contenido (escritas a mano antes de la IA): los campos objetivo,
+         presupuesto, metas, campanas, creativos y calendario con el formato de
+         las recomendaciones (MotorRecs.cuerpo, /assets/js/recs-render.js).
      opciones.estado   true = marca el borrador (vista de Gestión)
    MotorEstrategia.mesTexto('2027-01-01') → 'Enero 2027'
-   MotorEstrategia.SECCIONES: campos de la plantilla, en orden, con su título
+   MotorEstrategia.tieneContenido(fila) → true si fue generada con IA
 
-   Además del formato de las recomendaciones:
-     presupuesto  «Total: $2.500.000» → cifra destacada
-                  «- Meta Ads: 70 %»  → barra de reparto (si suman 100 % o menos)
-     metas        «Costo por mensaje: menos de $3.000» → tarjeta de indicador
-     calendario   «Semana 1: lanzamiento» → una etapa de la línea de tiempo
+   Todo texto pasa por esc() antes de llegar al HTML. Los únicos valores que
+   van a atributos de estilo son porcentajes numéricos validados y colores de
+   una lista fija.
    ============================================================================ */
 (function () {
     'use strict';
 
     var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     var COLORES = ['#59a8c4', '#ffce7a', '#8fa8ff', '#7fd8a4', '#ff8fb1', '#c7ccd6'];
+
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+    function inline(s) {
+        return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    }
+    function isObj(x) { return x !== null && typeof x === 'object' && !Array.isArray(x); }
+    function lista(v) { return Array.isArray(v) ? v : []; }
+    function txt(v) { return typeof v === 'string' ? v.trim() : (typeof v === 'number' && isFinite(v) ? String(v) : ''); }
+    // Párrafos (línea en blanco = párrafo nuevo; un salto simple se respeta).
+    function parrafos(t, clase) {
+        return String(t || '').replace(/\r/g, '').split(/\n\s*\n/).map(function (p) {
+            p = p.trim();
+            return p ? '<p' + (clase ? ' class="' + clase + '"' : '') + '>' + esc(p).replace(/\n/g, '<br>') + '</p>' : '';
+        }).join('');
+    }
+    function pctNum(v) {
+        var n = Number(v);
+        return v !== null && v !== '' && isFinite(n) && n >= 0 && n <= 100 ? Math.round(n * 10) / 10 : null;
+    }
+    function pctTexto(n) { return String(n).replace('.', ',') + ' %'; }
+
+    function mesTexto(mes) {
+        var m = /^(\d{4})-(\d{2})/.exec(mes || '');
+        if (!m) return '';
+        var nombre = MESES[+m[2] - 1] || '';
+        return nombre.charAt(0).toUpperCase() + nombre.slice(1) + ' ' + m[1];
+    }
+    function fechaLarga(iso) {
+        var d = new Date(iso);
+        return isNaN(d) ? '' : d.getDate() + ' de ' + MESES[d.getMonth()] + ' de ' + d.getFullYear();
+    }
+    function tieneContenido(fila) { return !!fila && isObj(fila.contenido); }
+
+    function icoPlataforma(nombre) {
+        var n = String(nombre || '').toLowerCase();
+        if (/meta|facebook|instagram/.test(n)) return 'fab fa-meta';
+        if (/google|youtube/.test(n)) return 'fab fa-google';
+        if (/tiktok/.test(n)) return 'fab fa-tiktok';
+        if (/linkedin/.test(n)) return 'fab fa-linkedin-in';
+        if (/whatsapp/.test(n)) return 'fab fa-whatsapp';
+        return 'fas fa-bullhorn';
+    }
+
+    /* ======================================================================
+       Estrategia generada con IA
+       ====================================================================== */
+
+    // Sección numerada del documento.
+    function seccion(n, clase, icono, color, titulo, cuerpo) {
+        if (!cuerpo) return '';
+        return '<section class="est-sec est-sec--' + clase + '" style="--c:' + color + '">' +
+            '<h3 class="est-sec-h">' +
+                '<span class="est-sec-ico" aria-hidden="true"><i class="fas ' + icono + '"></i></span>' +
+                '<span class="est-num" aria-hidden="true">' + (n < 10 ? '0' : '') + n + '</span>' +
+                esc(titulo) +
+            '</h3>' +
+            '<div class="est-txt">' + cuerpo + '</div>' +
+        '</section>';
+    }
+    function puntos(items, clase) {
+        items = lista(items).map(txt).filter(Boolean);
+        if (!items.length) return '';
+        return '<ul class="' + clase + '">' + items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+    }
+    function etiquetas(items) {
+        items = lista(items).map(txt).filter(Boolean);
+        if (!items.length) return '';
+        return '<ul class="est-tags">' + items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+    }
+    // Filas «Título: valor» de una tarjeta.
+    function datos(pares) {
+        var filas = pares.filter(function (p) { return p[1]; });
+        if (!filas.length) return '';
+        return '<dl class="est-dl">' + filas.map(function (p) {
+            return '<div><dt>' + esc(p[0]) + '</dt><dd>' + p[1] + '</dd></div>';
+        }).join('') + '</dl>';
+    }
+
+    function bPartida(c) {
+        var p = c.punto_de_partida;
+        if (!isObj(p)) return '';
+        var d = lista(p.datos).filter(function (x) { return isObj(x) && txt(x.label) && txt(x.valor); });
+        var html = parrafos(p.texto);
+        if (d.length) {
+            html += '<ul class="est-stats">' + d.map(function (x) {
+                return '<li><strong>' + esc(txt(x.valor)) + '</strong><span>' + esc(txt(x.label)) + '</span></li>';
+            }).join('') + '</ul>';
+        }
+        return html;
+    }
+
+    function bObjetivo(c) {
+        var o = isObj(c.objetivo) ? c.objetivo : { principal: txt(c.objetivo) };
+        var principal = txt(o.principal);
+        if (!principal) return '';
+        return '<p class="est-obj-p">' + esc(principal) + '</p>' + puntos(o.secundarios, 'est-checks');
+    }
+
+    function bInversion(c) {
+        var inv = c.inversion;
+        if (!isObj(inv)) return '';
+        var reparto = lista(inv.reparto).filter(function (r) { return isObj(r) && txt(r.destino); });
+        var conPct = reparto.filter(function (r) { return pctNum(r.porcentaje) !== null; });
+        var suma = conPct.reduce(function (s, r) { return s + pctNum(r.porcentaje); }, 0);
+        // La barra solo se dibuja si todos tienen porcentaje y no pasan del 100 %.
+        var barra = reparto.length && conPct.length === reparto.length && suma > 0 && suma <= 100.5;
+        var html = '';
+        if (txt(inv.total)) html += '<div class="est-total"><span class="est-total-l">Presupuesto</span><strong>' + esc(txt(inv.total)) + '</strong></div>';
+        if (txt(inv.detalle)) html += '<p class="est-total-d">' + esc(txt(inv.detalle)) + '</p>';
+        if (barra) {
+            html += '<div class="est-split" role="img" aria-label="Reparto: ' + esc(reparto.map(function (r) { return txt(r.destino) + ' ' + pctTexto(pctNum(r.porcentaje)); }).join(', ')) + '">' +
+                reparto.map(function (r, i) {
+                    return '<span style="width:' + pctNum(r.porcentaje) + '%;--c:' + COLORES[i % COLORES.length] + '"></span>';
+                }).join('') +
+            '</div>';
+        }
+        if (reparto.length) {
+            html += '<ul class="est-legend">' + reparto.map(function (r, i) {
+                var p = pctNum(r.porcentaje);
+                return '<li style="--c:' + COLORES[i % COLORES.length] + '">' +
+                    '<span class="est-legend-dot" aria-hidden="true"></span>' +
+                    '<span class="est-legend-n">' + esc(txt(r.destino)) +
+                        (txt(r.detalle) ? '<small>' + esc(txt(r.detalle)) + '</small>' : '') +
+                    '</span>' +
+                    '<span class="est-legend-v">' +
+                        (p !== null ? '<strong>' + pctTexto(p) + '</strong>' : '') +
+                        (txt(r.monto) ? '<small>' + esc(txt(r.monto)) + '</small>' : '') +
+                    '</span>' +
+                '</li>';
+            }).join('') + '</ul>';
+        }
+        if (txt(inv.ritmo)) html += '<p class="est-note"><i class="fas fa-wave-square" aria-hidden="true"></i>' + esc(txt(inv.ritmo)) + '</p>';
+        return html;
+    }
+
+    function bMetas(c) {
+        var metas = lista(c.metas).filter(function (m) { return isObj(m) && txt(m.indicador) && txt(m.meta); });
+        var html = '';
+        if (metas.length) {
+            html += '<ul class="est-kpis">' + metas.map(function (m, i) {
+                return '<li' + (i === 0 ? ' class="est-kpi-main"' : '') + '>' +
+                    '<span class="est-kpi-n">' + esc(txt(m.indicador)) + '</span>' +
+                    '<strong class="est-kpi-v">' + esc(txt(m.meta)) + '</strong>' +
+                    (txt(m.referencia) ? '<span class="est-kpi-r">' + esc(txt(m.referencia)) + '</span>' : '') +
+                    (txt(m.detalle) ? '<span class="est-kpi-d">' + esc(txt(m.detalle)) + '</span>' : '') +
+                '</li>';
+            }).join('') + '</ul>';
+        }
+        if (txt(c.metas_nota)) html += '<p class="est-note"><i class="fas fa-circle-info" aria-hidden="true"></i>' + esc(txt(c.metas_nota)) + '</p>';
+        return html;
+    }
+
+    function bPublicos(c) {
+        var ps = lista(c.publicos).filter(function (p) { return isObj(p) && txt(p.nombre); });
+        if (!ps.length) return '';
+        return '<div class="est-cards">' + ps.map(function (p) {
+            return '<article class="est-card">' +
+                '<h4>' + esc(txt(p.nombre)) + '</h4>' +
+                (txt(p.descripcion) ? '<p>' + esc(txt(p.descripcion)) + '</p>' : '') +
+                etiquetas(p.intereses) +
+            '</article>';
+        }).join('') + '</div>';
+    }
+
+    function bCampanas(c) {
+        var cs = lista(c.campanas).filter(function (x) { return isObj(x) && txt(x.nombre); });
+        if (!cs.length) return '';
+        return '<div class="est-cards est-cards--camp">' + cs.map(function (x) {
+            var formatos = lista(x.formatos).map(txt).filter(Boolean);
+            return '<article class="est-card">' +
+                '<div class="est-card-top">' +
+                    (txt(x.plataforma) ? '<span class="est-plat"><i class="' + icoPlataforma(x.plataforma) + '" aria-hidden="true"></i>' + esc(txt(x.plataforma)) + '</span>' : '<span></span>') +
+                    (txt(x.presupuesto) ? '<span class="est-pill">' + esc(txt(x.presupuesto)) + '</span>' : '') +
+                '</div>' +
+                '<h4>' + esc(txt(x.nombre)) + '</h4>' +
+                (txt(x.objetivo) ? '<p>' + esc(txt(x.objetivo)) + '</p>' : '') +
+                datos([
+                    ['Público', esc(txt(x.publico))],
+                    ['Mensaje', esc(txt(x.mensaje))],
+                    ['Formatos', esc(formatos.join(' · '))],
+                    ['Se mide por', esc(txt(x.kpi))]
+                ]) +
+            '</article>';
+        }).join('') + '</div>';
+    }
+
+    function bCreativos(c) {
+        var cs = lista(c.creativos).filter(function (x) { return isObj(x) && txt(x.pieza); });
+        if (!cs.length) return '';
+        return '<div class="est-crea">' + cs.map(function (x, i) {
+            var guion = lista(x.guion).filter(function (g) { return isObj(g) && txt(g.escena); });
+            var textos = lista(x.textos).filter(function (t) { return isObj(t) && txt(t.texto); });
+            var usos = lista(x.campanas).map(txt).filter(Boolean);
+            var conTexto = guion.some(function (g) { return txt(g.texto); });
+            return '<article class="est-card est-crea-item">' +
+                '<div class="est-crea-h">' +
+                    '<span class="est-crea-n" aria-hidden="true">' + (i + 1) + '</span>' +
+                    '<div><h4>' + esc(txt(x.pieza)) + '</h4>' +
+                    (txt(x.formato) ? '<span class="est-crea-f">' + esc(txt(x.formato)) + '</span>' : '') + '</div>' +
+                '</div>' +
+                (txt(x.idea) ? '<p>' + esc(txt(x.idea)) + '</p>' : '') +
+                puntos(x.especificaciones, 'est-bullets') +
+                (guion.length
+                    ? '<div class="est-guion-w"><table class="est-guion">' +
+                        '<thead><tr><th scope="col">Tiempo</th><th scope="col">Qué se ve</th>' + (conTexto ? '<th scope="col">Texto en pantalla</th>' : '') + '</tr></thead>' +
+                        '<tbody>' + guion.map(function (g) {
+                            return '<tr><td>' + esc(txt(g.tiempo)) + '</td><td data-l="Qué se ve">' + esc(txt(g.escena)) + '</td>' + (conTexto ? '<td data-l="Texto en pantalla">' + esc(txt(g.texto)) + '</td>' : '') + '</tr>';
+                        }).join('') + '</tbody></table></div>'
+                    : '') +
+                (textos.length
+                    ? '<div class="est-copys">' + textos.map(function (t) {
+                        return '<figure class="est-copy">' +
+                            (txt(t.uso) ? '<figcaption>' + esc(txt(t.uso)) + '</figcaption>' : '') +
+                            '<blockquote>' + esc(txt(t.texto)).replace(/\n/g, '<br>') + '</blockquote>' +
+                        '</figure>';
+                    }).join('') + '</div>'
+                    : '') +
+                (usos.length ? '<p class="est-crea-u"><i class="fas fa-bullhorn" aria-hidden="true"></i>Se usa en: ' + esc(usos.join(' · ')) + '</p>' : '') +
+            '</article>';
+        }).join('') + '</div>';
+    }
+
+    function bCalendario(c) {
+        var es = lista(c.calendario).filter(function (e) { return isObj(e) && txt(e.etapa); });
+        if (!es.length) return '';
+        return '<ol class="est-time est-time--ia">' + es.map(function (e) {
+            var acciones = lista(e.acciones).map(txt).filter(Boolean);
+            return '<li>' +
+                '<span class="est-time-dot" aria-hidden="true"></span>' +
+                '<div class="est-time-h"><strong>' + esc(txt(e.etapa)) + '</strong>' +
+                    (txt(e.fechas) ? '<span class="est-time-f">' + esc(txt(e.fechas)) + '</span>' : '') + '</div>' +
+                (txt(e.foco) ? '<p class="est-time-foco">' + esc(txt(e.foco)) + '</p>' : '') +
+                (acciones.length ? '<ul>' + acciones.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>' : '') +
+            '</li>';
+        }).join('') + '</ol>';
+    }
+
+    function bPruebas(c) {
+        var ps = lista(c.pruebas).filter(function (p) { return isObj(p) && txt(p.que); });
+        if (!ps.length) return '';
+        return '<div class="est-cards">' + ps.map(function (p) {
+            return '<article class="est-card est-test">' +
+                '<h4>' + esc(txt(p.que)) + '</h4>' +
+                datos([
+                    ['Comparamos', esc(txt(p.variantes))],
+                    ['Cómo decidimos', esc(txt(p.decision))]
+                ]) +
+            '</article>';
+        }).join('') + '</div>';
+    }
+
+    function renderIA(fila, c, opts) {
+        var plataformas = lista(c.plataformas).map(txt).filter(Boolean);
+        var n = 0;
+        function sec(clase, icono, color, titulo, cuerpo) {
+            if (!cuerpo) return '';
+            n++;
+            return seccion(n, clase, icono, color, titulo, cuerpo);
+        }
+        var partida = sec('partida', 'fa-chart-line', '#8fa8ff', 'Punto de partida', bPartida(c));
+        var objetivo = sec('objetivo', 'fa-bullseye', '#59a8c4', 'Objetivo del mes', bObjetivo(c));
+        var inversion = sec('inversion', 'fa-sack-dollar', '#7fd8a4', 'Inversión', bInversion(c));
+        var metas = sec('metas', 'fa-flag-checkered', '#ffce7a', 'Metas del mes', bMetas(c));
+        var publicos = sec('publicos', 'fa-users', '#ff8fb1', 'Públicos', bPublicos(c));
+        var campanas = sec('campanas', 'fa-bullhorn', '#8fa8ff', 'Campañas', bCampanas(c));
+        var creativos = sec('creativos', 'fa-photo-film', '#ff8fb1', 'Creativos', bCreativos(c));
+        var calendario = sec('calendario', 'fa-calendar-week', '#59a8c4', 'Calendario', bCalendario(c));
+        var pruebas = sec('pruebas', 'fa-flask', '#ffce7a', 'Pruebas del mes', bPruebas(c));
+        var optim = sec('optimizacion', 'fa-sliders', '#7fd8a4', 'Cómo vamos a optimizar', puntos(c.optimizacion, 'est-checks'));
+        var necesitamos = sec('necesitamos', 'fa-handshake', '#ffce7a', 'Lo que necesitamos', puntos(c.necesitamos, 'est-checks est-checks--todo'));
+
+        var actualizada = fechaLarga(fila.updated_at || fila.created_at);
+        return '<article class="est est--ia" aria-label="Estrategia de ' + esc(mesTexto(fila.mes)) + '">' +
+            '<header class="est-head">' +
+                '<div class="est-head-top">' +
+                    '<span class="est-eyebrow">Estrategia de pauta</span>' +
+                    (actualizada ? '<span class="est-meta">Actualizada el ' + esc(actualizada) + '</span>' : '') +
+                '</div>' +
+                '<h2 class="est-title">' + esc(mesTexto(fila.mes)) +
+                    (opts.estado && fila.status !== 'publicado' ? ' <span class="est-flag">Borrador</span>' : '') +
+                '</h2>' +
+                (txt(c.enfoque) ? '<p class="est-enfoque">' + esc(txt(c.enfoque)) + '</p>' : '') +
+                (plataformas.length ? '<ul class="est-chips">' + plataformas.map(function (p) {
+                    return '<li><i class="' + icoPlataforma(p) + '" aria-hidden="true"></i>' + esc(p) + '</li>';
+                }).join('') + '</ul>' : '') +
+            '</header>' +
+            (txt(c.resumen) ? '<div class="est-lead">' + parrafos(c.resumen) + '</div>' : '') +
+            '<div class="est-grid">' +
+                partida +
+                (objetivo && inversion ? '<div class="est-duo">' + objetivo + inversion + '</div>' : objetivo + inversion) +
+                metas + publicos + campanas + creativos + calendario + pruebas +
+                (optim && necesitamos ? '<div class="est-duo">' + optim + necesitamos + '</div>' : optim + necesitamos) +
+            '</div>' +
+            (txt(c.cierre) ? '<footer class="est-cierre"><i class="fas fa-quote-left" aria-hidden="true"></i>' + parrafos(c.cierre) + '</footer>' : '') +
+        '</article>';
+    }
+
+    /* ======================================================================
+       Estrategias escritas a mano antes de la IA (sin contenido)
+       ====================================================================== */
 
     var SECCIONES = [
         { campo: 'objetivo',    titulo: 'Objetivo del mes',    icono: 'fa-bullseye',       color: '#59a8c4' },
@@ -34,14 +339,6 @@
         { campo: 'calendario',  titulo: 'Calendario',          icono: 'fa-calendar-week',  color: '#59a8c4' }
     ];
 
-    function esc(s) {
-        return String(s == null ? '' : s)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-    }
-    function inline(s) {
-        return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-    }
     // Texto con el formato de las recomendaciones (párrafos, viñetas, pasos…).
     function texto(t) {
         if (!String(t || '').trim()) return '';
@@ -58,19 +355,6 @@
         var m = /^(?:[-•]\s+|\d{1,2}[.)]\s+)?([^:]{1,60}?)\s*:\s*(.+)$/.exec(linea.trim());
         return m ? { nombre: m[1].trim(), valor: m[2].trim() } : null;
     }
-
-    function mesTexto(mes) {
-        var m = /^(\d{4})-(\d{2})/.exec(mes || '');
-        if (!m) return '';
-        var nombre = MESES[+m[2] - 1] || '';
-        return nombre.charAt(0).toUpperCase() + nombre.slice(1) + ' ' + m[1];
-    }
-    function fechaLarga(iso) {
-        var d = new Date(iso);
-        return isNaN(d) ? '' : d.getDate() + ' de ' + MESES[d.getMonth()] + ' de ' + d.getFullYear();
-    }
-
-    /* ---------- Bloques especiales ---------- */
 
     function presupuesto(t) {
         var total = '', reparto = [], resto = [];
@@ -109,7 +393,7 @@
         return html;
     }
 
-    function metas(t) {
+    function metasManual(t) {
         var kpis = [], resto = [];
         lineas(t).forEach(function (l) {
             var p = par(l);
@@ -124,7 +408,7 @@
         return html + texto(resto.join('\n'));
     }
 
-    function calendario(t) {
+    function calendarioManual(t) {
         var etapas = lineas(t).map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
             var p = par(l);
             return p ? p : { nombre: '', valor: l.replace(/^(?:[-•]\s+|\d{1,2}[.)]\s+)/, '') };
@@ -139,21 +423,15 @@
         }).join('') + '</ol>';
     }
 
-    /* ---------- Render ---------- */
-
-    function render(container, fila, opts) {
-        opts = opts || {};
-        if (!container) return;
-        if (!fila) { container.innerHTML = ''; return; }
-
+    function renderManual(fila, opts) {
         var bloques = SECCIONES.map(function (s) {
             var valor = fila[s.campo];
             if (!String(valor || '').trim()) return '';
             var cuerpo;
             if (s.campo === 'objetivo') cuerpo = '<div class="est-obj">' + texto(valor) + '</div>';
             else if (s.campo === 'presupuesto') cuerpo = presupuesto(valor);
-            else if (s.campo === 'metas') cuerpo = metas(valor);
-            else if (s.campo === 'calendario') cuerpo = calendario(valor);
+            else if (s.campo === 'metas') cuerpo = metasManual(valor);
+            else if (s.campo === 'calendario') cuerpo = calendarioManual(valor);
             else cuerpo = texto(valor);
             return '<section class="est-sec est-sec--' + s.campo + '" style="--c:' + s.color + '">' +
                 '<h3 class="est-sec-h"><span class="est-sec-ico" aria-hidden="true"><i class="fas ' + s.icono + '"></i></span>' + esc(s.titulo) + '</h3>' +
@@ -162,20 +440,28 @@
         }).join('');
 
         var actualizada = fechaLarga(fila.updated_at || fila.created_at);
-        container.innerHTML =
-            '<article class="est" aria-label="Estrategia de ' + esc(mesTexto(fila.mes)) + '">' +
-                '<header class="est-head">' +
-                    '<span class="est-eyebrow">Estrategia de pauta</span>' +
-                    '<h2 class="est-title">' + esc(mesTexto(fila.mes)) +
-                        (opts.estado && fila.status !== 'publicado' ? ' <span class="est-flag">Borrador</span>' : '') +
-                    '</h2>' +
-                    (actualizada ? '<span class="est-meta">Actualizada el ' + esc(actualizada) + '</span>' : '') +
-                '</header>' +
-                (bloques
-                    ? '<div class="est-grid">' + bloques + '</div>'
-                    : '<p class="est-vacia">Esta estrategia todavía no tiene contenido.</p>') +
-            '</article>';
+        return '<article class="est est--manual" aria-label="Estrategia de ' + esc(mesTexto(fila.mes)) + '">' +
+            '<header class="est-head">' +
+                '<span class="est-eyebrow">Estrategia de pauta</span>' +
+                '<h2 class="est-title">' + esc(mesTexto(fila.mes)) +
+                    (opts.estado && fila.status !== 'publicado' ? ' <span class="est-flag">Borrador</span>' : '') +
+                '</h2>' +
+                (actualizada ? '<span class="est-meta">Actualizada el ' + esc(actualizada) + '</span>' : '') +
+            '</header>' +
+            (bloques
+                ? '<div class="est-grid est-grid--manual">' + bloques + '</div>'
+                : '<p class="est-vacia">Esta estrategia todavía no tiene contenido.</p>') +
+        '</article>';
     }
 
-    window.MotorEstrategia = { render: render, mesTexto: mesTexto, SECCIONES: SECCIONES, version: '1.0' };
+    /* ---------- Render ---------- */
+
+    function render(container, fila, opts) {
+        opts = opts || {};
+        if (!container) return;
+        if (!fila) { container.innerHTML = ''; return; }
+        container.innerHTML = tieneContenido(fila) ? renderIA(fila, fila.contenido, opts) : renderManual(fila, opts);
+    }
+
+    window.MotorEstrategia = { render: render, mesTexto: mesTexto, tieneContenido: tieneContenido, SECCIONES: SECCIONES, version: '2.0' };
 })();
