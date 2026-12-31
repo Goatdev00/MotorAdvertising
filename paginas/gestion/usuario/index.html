@@ -161,6 +161,34 @@
     .rx-btn2:hover { border-color: #25d366; color: #7fd8a4; }
     #rx-cancel:hover { border-color: var(--text-secondary); color: var(--text-primary); }
     .rx-btn2:disabled { opacity: .5; cursor: wait; }
+
+    /* Notas del cliente en su estrategia */
+    .es-notas { margin: 0 0 22px; padding: 18px 20px; border-radius: 14px; border: 1px solid var(--glass-border); background: rgba(255,255,255,.02); scroll-margin-top: 110px; }
+    .es-notas-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin-bottom: 12px; }
+    .es-notas-t { margin: 0; display: flex; align-items: center; gap: 10px; font-family: var(--font-heading); font-size: .86rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--text-primary); }
+    .es-notas-t > i { color: #59a8c4; }
+    .es-notas-n { padding: 3px 10px; border-radius: 50px; font-family: var(--font-body); font-size: .66rem; letter-spacing: .5px; background: rgba(89,168,196,.15); border: 1px solid rgba(89,168,196,.45); color: #9fd3e6; }
+    .es-sw { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: .8rem; color: var(--text-secondary); }
+    .es-sw input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .es-sw-pista { position: relative; flex-shrink: 0; width: 40px; height: 22px; border-radius: 50px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); transition: background .2s, border-color .2s; }
+    .es-sw-pista::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #c7ccd6; transition: transform .2s, background .2s; }
+    .es-sw input:checked + .es-sw-pista { background: rgba(40,160,90,.35); border-color: rgba(40,160,90,.7); }
+    .es-sw input:checked + .es-sw-pista::after { transform: translateX(18px); background: #7fd8a4; }
+    .es-sw input:focus-visible + .es-sw-pista { outline: 2px solid #59a8c4; outline-offset: 3px; }
+    .es-sw input:disabled + .es-sw-pista { opacity: .5; }
+    .es-sw-txt strong { color: var(--text-primary); font-weight: 600; }
+    .es-notas-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .es-nota { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; padding: 12px 14px; border-radius: 10px; border-left: 3px solid #59a8c4; background: rgba(89,168,196,.07); }
+    .es-nota.vista { border-left-color: rgba(255,255,255,.18); background: rgba(255,255,255,.025); }
+    .es-nota-c { flex: 1 1 300px; min-width: 0; }
+    .es-nota-h { margin: 0 0 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .7rem; color: var(--text-secondary); }
+    .es-nota-h strong { color: #9fd3e6; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+    .es-nota.vista .es-nota-h strong { color: var(--text-secondary); }
+    .es-nota-x { margin: 0; color: var(--text-primary); font-size: .86rem; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+    .es-nota-e { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #7fd8a4; }
+    .es-nota .rx-btn2 { padding: 8px 14px; font-size: .7rem; }
+    .es-notas-acc { margin-top: 12px; }
+    .es-notas-acc .rx-btn2 { padding: 9px 16px; font-size: .72rem; }
     .rx-form {
         margin-top: 20px; padding: 22px 20px; border-radius: 14px;
         border: 1px solid rgba(89,168,196,.35); background: rgba(15,57,74,.12);
@@ -349,6 +377,21 @@
             <div class="usr-card usr-sec" id="es-card" data-sec="estrategia">
                 <h2 class="usr-sec-h"><button type="button" class="usr-sec-t" aria-expanded="true" aria-controls="es-body"><i class="fas fa-chess-knight"></i> <span class="usr-sec-n">Estrategia mensual de pauta</span><span class="usr-sec-c" id="es-count"></span><i class="fas fa-chevron-down usr-sec-chev" aria-hidden="true"></i></button></h2>
                 <div class="usr-sec-b" id="es-body">
+                <div class="es-notas" id="notas">
+                    <div class="es-notas-top">
+                        <p class="es-notas-t"><i class="fas fa-comment-dots" aria-hidden="true"></i> Notas del cliente <span class="es-notas-n" id="es-notas-n" hidden></span></p>
+                        <label class="es-sw" for="es-notas-on">
+                            <input type="checkbox" id="es-notas-on" role="switch" disabled>
+                            <span class="es-sw-pista" aria-hidden="true"></span>
+                            <span class="es-sw-txt" id="es-notas-on-t">Puede dejar notas en su estrategia</span>
+                        </label>
+                    </div>
+                    <span class="gen-msg" id="es-notas-msg" role="status" aria-live="polite"></span>
+                    <div id="es-notas-lista"><span class="hist-empty">Cargando notas…</span></div>
+                    <div class="es-notas-acc" id="es-notas-acc" hidden>
+                        <button type="button" class="rx-btn2" id="es-notas-todas"><i class="fas fa-check-double" aria-hidden="true"></i> Marcar todas como vistas</button>
+                    </div>
+                </div>
                 <p class="gen-hint" style="margin:-6px 0 16px">Una por mes. Escribe tus apuntes y la IA arma la estrategia completa. El cliente la ve en la pestaña <strong>Estrategia</strong> de su panel, con las recomendaciones al final, solo cuando la <strong>publicas</strong>. Tus apuntes nunca los ve.</p>
                 <div class="hist-list" id="es-list"><span class="hist-empty">Cargando estrategias…</span></div>
                 <div class="gen-actions">
@@ -1045,6 +1088,155 @@
                 (borradores ? ' · <span class="b">' + borradores + (borradores === 1 ? ' borrador' : ' borradores') + '</span>' : '');
         }
 
+        /* ===== Notas del cliente en su estrategia =====
+           El cliente las deja en las secciones de su estrategia (Edge Function
+           nota-estrategia, que también avisa a comercial@). Aquí se leen, se
+           marcan como vistas (él ve «Vista por Motor») y se decide si puede
+           dejarlas (profiles.notas_estrategia). */
+        var NOTA_SECC = {
+            resumen: 'Resumen ejecutivo', partida: 'Punto de partida', objetivo: 'Objetivo del mes',
+            inversion: 'Inversión', presupuesto: 'Inversión', metas: 'Metas del mes', publicos: 'Públicos',
+            campanas: 'Campañas', creativos: 'Creativos', calendario: 'Calendario', pruebas: 'Pruebas del mes',
+            optimizacion: 'Cómo vamos a optimizar', necesitamos: 'Lo que necesitamos'
+        };
+        var notasRows = null;      // null = aún no se leyeron (o no se pudieron leer)
+        function fechaHora(iso) {
+            try {
+                var d = new Date(iso);
+                return d.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) + ', ' +
+                       d.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
+            } catch (e) { return ''; }
+        }
+        function notasPintar() {
+            if (!notasRows) return;
+            var caja = document.getElementById('es-notas-lista');
+            var nuevas = notasRows.filter(function (n) { return !n.visto_at; }).length;
+            var chip = document.getElementById('es-notas-n');
+            chip.hidden = !nuevas;
+            chip.textContent = nuevas + (nuevas === 1 ? ' nueva' : ' nuevas');
+            document.getElementById('es-notas-acc').hidden = nuevas < 2;
+            if (!notasRows.length) {
+                caja.innerHTML = '<span class="hist-empty">El cliente aún no ha dejado notas en su estrategia.</span>';
+                return;
+            }
+            var mesDe = {};
+            estRows.forEach(function (r) { mesDe[r.id] = mesTxt(r.mes); });
+            caja.innerHTML = '<ul class="es-notas-l">' + notasRows.map(function (n) {
+                var donde = (mesDe[n.estrategia_id] ? mesDe[n.estrategia_id] + ' · ' : '') + (NOTA_SECC[n.seccion] || n.seccion);
+                return '<li class="es-nota' + (n.visto_at ? ' vista' : '') + '" data-id="' + esc(n.id) + '">' +
+                    '<div class="es-nota-c">' +
+                        '<p class="es-nota-h"><strong>' + esc(donde) + '</strong><span>' + esc(fechaHora(n.created_at)) + '</span></p>' +
+                        '<p class="es-nota-x">' + esc(n.texto) + '</p>' +
+                    '</div>' +
+                    (n.visto_at
+                        ? '<span class="es-nota-e" title="' + esc('Vista el ' + fechaHora(n.visto_at)) + '"><i class="fas fa-check-double" aria-hidden="true"></i> Vista</span>'
+                        : '<button type="button" class="rx-btn2 es-nota-ver"><i class="fas fa-check" aria-hidden="true"></i> Marcar como vista</button>') +
+                '</li>';
+            }).join('') + '</ul>';
+        }
+        function notasCargar() {
+            return window.MotorAuth.client.from('estrategia_notas')
+                .select('id, estrategia_id, seccion, texto, created_at, visto_at')
+                .eq('profile_id', profileId)
+                .order('created_at', { ascending: false })
+                .then(function (r) {
+                    if (r.error) {
+                        var falta = r.error.code === 'PGRST205' || r.error.code === '42P01';
+                        document.getElementById('es-notas-lista').innerHTML = '<span class="hist-empty">' + (falta
+                            ? 'Falta crear la tabla de notas: ejecuta supabase/setup-estrategia-notas.sql.'
+                            : 'No se pudieron cargar las notas: ' + esc(r.error.message)) + '</span>';
+                        return;
+                    }
+                    notasRows = r.data || [];
+                    notasPintar();
+                }, function () {
+                    document.getElementById('es-notas-lista').innerHTML = '<span class="hist-empty">No se pudieron cargar las notas: revisa tu conexión y recarga la página.</span>';
+                });
+        }
+        // Marca como vistas las notas con esos id (las que sigan nuevas).
+        function notasVer(ids, btn) {
+            if (!ids.length) return;
+            if (btn) btn.disabled = true;
+            rxMsg('es-notas-msg', '');
+            window.MotorAuth.client.from('estrategia_notas')
+                .update({ visto_at: new Date().toISOString() })
+                .in('id', ids)
+                .is('visto_at', null)
+                .select('id, visto_at')
+                .then(function (r) {
+                    if (btn) btn.disabled = false;
+                    if (r.error) { rxMsg('es-notas-msg', 'No se pudo marcar: ' + r.error.message, 'err'); return; }
+                    (r.data || []).forEach(function (x) {
+                        notasRows.forEach(function (n) { if (n.id === x.id) n.visto_at = x.visto_at; });
+                    });
+                    notasPintar();
+                }, function () {
+                    if (btn) btn.disabled = false;
+                    rxMsg('es-notas-msg', 'No se pudo marcar: revisa tu conexión.', 'err');
+                });
+        }
+        function notasInterruptor(p) {
+            var sw = document.getElementById('es-notas-on');
+            var txt = document.getElementById('es-notas-on-t');
+            function texto() {
+                txt.innerHTML = sw.checked ? '<strong>Activadas:</strong> puede dejar notas en su estrategia'
+                                           : '<strong>Desactivadas:</strong> no ve el botón para dejar notas';
+            }
+            if (!Object.prototype.hasOwnProperty.call(p, 'notas_estrategia')) {
+                sw.disabled = true;
+                txt.textContent = 'Falta ejecutar supabase/setup-profiles.sql';
+                return;
+            }
+            sw.checked = p.notas_estrategia !== false;
+            sw.disabled = false;
+            texto();
+            sw.addEventListener('change', function () {
+                var v = sw.checked;
+                sw.disabled = true;
+                rxMsg('es-notas-msg', '');
+                window.MotorAuth.client.from('profiles').update({ notas_estrategia: v }).eq('id', p.id).select('notas_estrategia').maybeSingle()
+                    .then(function (r) {
+                        sw.disabled = false;
+                        if (r.error || !r.data) {
+                            sw.checked = !v;
+                            texto();
+                            rxMsg('es-notas-msg', 'No se pudo cambiar: ' + ((r.error && r.error.message) || 'sin respuesta de la base.'), 'err');
+                            return;
+                        }
+                        p.notas_estrategia = r.data.notas_estrategia;
+                        sw.checked = p.notas_estrategia !== false;
+                        texto();
+                        rxMsg('es-notas-msg', v ? 'Listo: el cliente ya puede dejar notas en su estrategia.'
+                                                : 'Listo: el cliente ya no puede dejar notas. Las que dejó siguen aquí.', 'ok');
+                    }, function () {
+                        sw.disabled = false;
+                        sw.checked = !v;
+                        texto();
+                        rxMsg('es-notas-msg', 'No se pudo cambiar: revisa tu conexión.', 'err');
+                    });
+            });
+        }
+        function bindNotas(p) {
+            notasInterruptor(p);
+            document.getElementById('es-notas-lista').addEventListener('click', function (ev) {
+                var b = ev.target && ev.target.closest ? ev.target.closest('.es-nota-ver') : null;
+                if (b) notasVer([b.closest('.es-nota').getAttribute('data-id')], b);
+            });
+            document.getElementById('es-notas-todas').addEventListener('click', function () {
+                notasVer((notasRows || []).filter(function (n) { return !n.visto_at; }).map(function (n) { return n.id; }), this);
+            });
+            // Desde el correo de aviso o la tabla de Gestión (…#notas): abre la sección
+            // y va a las notas. También si el enlace se abre con la página ya abierta.
+            function irANotas() {
+                secAbrir('es-card');
+                document.getElementById('notas').scrollIntoView({ block: 'start' });
+            }
+            var desdeEnlace = location.hash === '#notas';
+            if (desdeEnlace) secAbrir('es-card');
+            notasCargar().then(function () { if (desdeEnlace) irANotas(); });
+            window.addEventListener('hashchange', function () { if (location.hash === '#notas') irANotas(); });
+        }
+
         /* ===== Estrategia mensual de pauta ===== */
         // Apuntes del equipo → la Edge Function generate-strategy arma con IA la
         // estrategia (columna contenido) que ve el cliente al publicarla.
@@ -1189,6 +1381,7 @@
                         return;
                     }
                     estRows = r.data || [];
+                    notasPintar();   // el mes de cada nota sale de las estrategias
                     esRenderList();
                     if (estEditing) { esSyncCopy(); esSyncBotones(); esPreview(); }
                 }, function () {
@@ -1470,6 +1663,7 @@
                         bindShots();
                         loadHistory();
                         bindEsts(me);
+                        bindNotas(p);
                         bindRecs(me);
                     });
             });

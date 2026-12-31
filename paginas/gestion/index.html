@@ -89,6 +89,13 @@
     .adm-user .u-name { color: var(--text-primary); font-weight: 600; display: block; }
     .adm-user .u-email { font-size: .76rem; word-break: break-all; }
     .adm-user .u-super { color: #ffce7a; font-size: .7rem; text-transform: uppercase; letter-spacing: 1px; }
+    .adm-user .u-notas {
+        display: inline-flex; align-items: center; gap: 6px; margin-top: 6px;
+        padding: 3px 10px; border-radius: 50px; text-decoration: none;
+        background: rgba(89,168,196,.15); border: 1px solid rgba(89,168,196,.45); color: #9fd3e6;
+        font-size: .66rem; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+    }
+    .adm-user .u-notas:hover { border-color: #59a8c4; color: #fff; }
 
     .adm-table select, .adm-table input[type="text"], .adm-table input[type="date"] {
         width: 100%;
@@ -565,6 +572,7 @@
         var tbody = document.getElementById('adm-rows');
         var allRows = [];
         var myId = null; // id del superadmin en sesión (no puede cambiar su propio rol)
+        var notasNuevas = null; // { profile_id: n } notas del cliente aún sin ver (null = no se pudieron leer)
 
         function esc(s) {
             return String(s == null ? '' : s)
@@ -591,6 +599,10 @@
                 ['Empleados', allRows.filter(function (r) { return r.role === 'empleado'; }).length, ''],
                 ['Planes activos', allRows.reduce(function (n, r) { return n + (r.plan_mkt_status === 'activo') + (r.plan_web_status === 'activo'); }, 0), 'ok']
             ];
+            if (notasNuevas) {
+                var nNotas = Object.keys(notasNuevas).reduce(function (n, k) { return n + notasNuevas[k]; }, 0);
+                st.push(['Notas nuevas', nNotas, nNotas ? 'warn' : '']);
+            }
             document.getElementById('adm-stats').innerHTML = st.map(function (s) {
                 return '<div class="adm-stat' + (s[2] ? ' ' + s[2] : '') + '"><div class="num">' + s[1] + '</div><div class="lbl">' + s[0] + '</div></div>';
             }).join('');
@@ -846,6 +858,31 @@
             }
         }
 
+        // Notas que los clientes dejaron en su estrategia y nadie ha visto: un aviso
+        // en su fila que lleva a esas notas, y el total en el resumen de arriba.
+        function cargarNotas() {
+            window.MotorAuth.client.from('estrategia_notas').select('profile_id').is('visto_at', null)
+                .then(function (r) {
+                    if (r.error || !r.data) return;   // sin la tabla todavía: sin avisos
+                    notasNuevas = {};
+                    r.data.forEach(function (x) { notasNuevas[x.profile_id] = (notasNuevas[x.profile_id] || 0) + 1; });
+                    renderStats();
+                    tbody.querySelectorAll('tr[data-id]').forEach(function (tr) {
+                        var id = tr.getAttribute('data-id');
+                        var viejo = tr.querySelector('.u-notas');
+                        if (viejo) viejo.remove();
+                        var n = notasNuevas[id];
+                        if (!n) return;
+                        var a = document.createElement('a');
+                        a.className = 'u-notas';
+                        a.href = '/paginas/gestion/usuario/?id=' + encodeURIComponent(id) + '#notas';
+                        a.innerHTML = '<i class="fas fa-comment-dots" aria-hidden="true"></i>';
+                        a.appendChild(document.createTextNode(' ' + n + (n === 1 ? ' nota nueva' : ' notas nuevas')));
+                        tr.querySelector('.adm-user').appendChild(a);
+                    });
+                }, function () { /* sin conexión: sin avisos */ });
+        }
+
         function showError(msg) {
             loading.hidden = false;
             content.hidden = true;
@@ -868,6 +905,7 @@
                     content.hidden = false;
                     renderStats();
                     buildRows();
+                    cargarNotas();
                 });
         }
 

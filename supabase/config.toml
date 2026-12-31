@@ -40,6 +40,11 @@ verify_jwt = false
 [functions.correo-programador]
 verify_jwt = false
 
+# Notas del cliente en su estrategia: exige sesion valida; la funcion comprueba
+# que sea el dueno de una estrategia publicada y que tenga las notas activas.
+[functions.nota-estrategia]
+verify_jwt = true
+
 # Entrada al CRM con la cuenta de la web: exige sesion valida y la funcion lee
 # rol y plan de la base antes de firmar el ticket.
 [functions.crm-acceso]

@@ -139,6 +139,13 @@ create trigger profiles_planes
   before insert or update on public.profiles
   for each row execute function public.profiles_planes();
 
+-- ── 1c. Notas del cliente en su estrategia ──────────────────────────────────
+-- Si el cliente puede dejar notas en las secciones de su estrategia mensual
+-- (tabla estrategia_notas, setup-estrategia-notas.sql). Solo el superadmin la
+-- cambia, desde Gestión → Perfil de usuario.
+alter table public.profiles
+  add column if not exists notas_estrategia boolean not null default true;
+
 -- Un solo perfil por correo: impide que alguien cree una fila "duplicada"
 -- con el correo de Motor para intentar colarse como superadmin.
 create unique index if not exists profiles_email_lower_idx
@@ -234,7 +241,8 @@ begin
        or new.plan_web            is distinct from old.plan_web
        or new.plan_web_status     is distinct from old.plan_web_status
        or new.plan_web_inicio     is distinct from old.plan_web_inicio
-       or new.plan_web_activacion is distinct from old.plan_web_activacion then
+       or new.plan_web_activacion is distinct from old.plan_web_activacion
+       or new.notas_estrategia    is distinct from old.notas_estrategia then
       raise exception 'No autorizado: solo Motor Advertising puede cambiar rol o plan.';
     end if;
   end if;
@@ -284,6 +292,8 @@ grant insert (id, email, full_name, requested_role) on public.profiles to authen
 -- les quita el permiso de edición mientras existan.
 grant update (full_name, requested_role, role, notes,
               plan_mkt, plan_mkt_status, plan_mkt_inicio, plan_mkt_activacion,
-              plan_web, plan_web_status, plan_web_inicio, plan_web_activacion)
+              plan_web, plan_web_status, plan_web_inicio, plan_web_activacion,
+              notas_estrategia)
   on public.profiles to authenticated;
--- (el trigger profiles_guard impide que un no-superadmin cambie rol/planes/notas)
+-- (el trigger profiles_guard impide que un no-superadmin cambie rol, planes,
+-- notas internas o si puede dejar notas en su estrategia)

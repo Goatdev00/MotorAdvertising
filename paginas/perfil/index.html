@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/assets/css/recs.css?v=1.0">
     <link rel="stylesheet" href="/assets/css/estrategia.css?v=2.2">
+    <link rel="stylesheet" href="/assets/css/estrategia-notas.css?v=1.0">
     <style>
     .panel-wrap {
         max-width: 1080px;
@@ -441,6 +442,7 @@
     <script src="/assets/js/report-render.js?v=1.2" defer></script>
     <script src="/assets/js/recs-render.js?v=1.0" defer></script>
     <script src="/assets/js/estrategia-render.js?v=2.2" defer></script>
+    <script src="/assets/js/estrategia-notas.js?v=1.0" defer></script>
     <script>
     document.addEventListener('DOMContentLoaded', function () {
         'use strict';
@@ -765,16 +767,51 @@
             function error() {
                 slot.innerHTML = '<p class="ptab-err"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> No pudimos cargar tu estrategia. Recarga la página para intentarlo de nuevo.</p>';
             }
-            window.MotorAuth.client.rpc('estrategias_publicadas', { p_profile: p.id })
-                .then(function (r) {
-                    if (r.error && !sinTabla(r.error)) { error(); return; }
-                    var rows = (!r.error && r.data) ? r.data : [];
-                    if (!rows.length || !window.MotorEstrategia) { slot.innerHTML = estVacia(); return; }
-                    mostrarPauta();
-                    pintarEstrategias(slot, rows);
-                }, error);
+            Promise.all([
+                window.MotorAuth.client.rpc('estrategias_publicadas', { p_profile: p.id }),
+                cargarNotas(p)
+            ]).then(function (res) {
+                var r = res[0];
+                if (r.error && !sinTabla(r.error)) { error(); return; }
+                var rows = (!r.error && r.data) ? r.data : [];
+                if (!rows.length || !window.MotorEstrategia) { slot.innerHTML = estVacia(); return; }
+                mostrarPauta();
+                pintarEstrategias(slot, rows, res[1]);
+            }, error);
         }
-        function pintarEstrategias(slot, rows) {
+
+        /* Notas del cliente en su estrategia (assets/js/estrategia-notas.js).
+           null = no se muestran: el superadmin se las desactivó, la tabla aún no
+           existe o no se pudieron leer (la estrategia se ve igual, sin notas). */
+        var NOTA_COLS = 'id, estrategia_id, seccion, texto, created_at, visto_at';
+        function cargarNotas(p) {
+            if (p.notas_estrategia === false || !window.MotorEstrategiaNotas) return Promise.resolve(null);
+            return window.MotorAuth.client.from('estrategia_notas')
+                .select(NOTA_COLS)
+                .eq('profile_id', p.id)
+                .order('created_at', { ascending: true })
+                .then(function (r) {
+                    if (r.error) {
+                        if (!sinTabla(r.error) && window.console) console.error('[notas] no se pudieron leer:', r.error.message);
+                        return null;
+                    }
+                    return r.data || [];
+                }, function () { return null; });
+        }
+        // Envía una nota a la Edge Function nota-estrategia → { nota } o { error }.
+        function enviarNota(estrategiaId, seccion, texto) {
+            return window.MotorAuth.client.functions.invoke('nota-estrategia', {
+                body: { estrategia_id: estrategiaId, seccion: seccion, texto: texto }
+            }).then(function (res) {
+                if (!res.error && res.data && res.data.nota) return { nota: res.data.nota };
+                var ctx = res.error && res.error.context;
+                if (ctx && typeof ctx.json === 'function') {
+                    return ctx.json().then(function (j) { return { error: (j && j.error) || '' }; }, function () { return { error: '' }; });
+                }
+                return { error: 'No pudimos enviar tu nota. Revisa tu conexión e intenta de nuevo.' };
+            });
+        }
+        function pintarEstrategias(slot, rows, notas) {
             var hoy = mesActual();
             var prox = (function () {
                 var y = +hoy.slice(0, 4), m = +hoy.slice(5, 7) + 1;
@@ -795,7 +832,10 @@
             slot.innerHTML = chips + '<div id="est-view"></div>';
             var view = document.getElementById('est-view');
             function ver(e) {
-                try { MotorEstrategia.render(view, e, { plegable: true }); }
+                try {
+                    MotorEstrategia.render(view, e, { plegable: true });
+                    if (notas) MotorEstrategiaNotas.decorar(view, e, { notas: notas, previa: PREVIEW, enviar: enviarNota });
+                }
                 catch (err) {
                     if (window.console) console.error('[estrategia] no se pudo pintar:', err);
                     view.innerHTML = '<p class="ptab-err">No pudimos mostrar esta estrategia.</p>';
