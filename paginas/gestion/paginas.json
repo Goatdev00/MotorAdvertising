@@ -1,6 +1,6 @@
 {
- "generado": "2026-12-31T08:16:23.793Z",
- "commit": "ca5d809",
+ "generado": "2026-12-31T08:23:55.137Z",
+ "commit": "e9aa21b",
  "repo": "Goatdev00/MotorAdvertising",
  "paginas": [
   {
@@ -189,7 +189,7 @@
    "titulo": "Mi Panel | Motor Advertising",
    "grupo": "cuenta",
    "creada": "2026-07-12T00:38:10-05:00",
-   "actualizada": "2026-12-31T03:15:09-05:00",
+   "actualizada": "2026-12-31T03:20:28-05:00",
    "num_versiones": 15
   },
   {
