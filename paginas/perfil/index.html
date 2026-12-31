@@ -117,34 +117,7 @@
     .chip-cancelado { background: rgba(200,60,50,.12);  border: 1px solid rgba(200,60,50,.4);   color: #ff9c92; }
     .chip-sin_plan  { background: rgba(255,255,255,.06); border: 1px solid var(--glass-border); color: var(--text-secondary); }
 
-    /* Dashboard empresa */
-    .plan-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
-    .plan-head h3 {
-        font-family: var(--font-heading);
-        font-size: 1.35rem; text-transform: uppercase; letter-spacing: 1px;
-        color: var(--text-primary);
-    }
-    .plan-head .plan-precio { color: #59a8c4; font-weight: 600; font-size: .92rem; }
-
-    /* Lo que incluye el plan: contraído por defecto */
-    .mods-toggle {
-        display: flex; align-items: center; gap: 12px; width: 100%;
-        padding: 14px 18px; border-radius: 12px; cursor: pointer; text-align: left;
-        border: 1px solid var(--glass-border); background: rgba(255,255,255,.03);
-        color: var(--text-primary); font-family: var(--font-body); font-size: .8rem; font-weight: 600;
-        text-transform: uppercase; letter-spacing: .5px;
-        transition: border-color .2s ease;
-    }
-    .mods-toggle:hover { border-color: rgba(89,168,196,.5); }
-    .mods-toggle:focus-visible { outline: 2px solid #59a8c4; outline-offset: 3px; }
-    .mods-toggle > .fa-list-check { color: #7fd8a4; }
-    .mods-n {
-        padding: 2px 9px; border-radius: 50px;
-        background: rgba(255,255,255,.06); color: var(--text-secondary);
-        font-size: .7rem; letter-spacing: 0;
-    }
-    .mods-chev { margin-left: auto; color: var(--text-secondary); font-size: .75rem; transition: transform .2s ease; }
-    .mods-toggle[aria-expanded="true"] .mods-chev { transform: rotate(180deg); }
+    /* Lista de servicios (la usa el panel del empleado) */
     .mods-grid[hidden] { display: none; }
     .mods-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-top: 14px; }
     .mod-card {
@@ -178,50 +151,73 @@
     .panel-btn.primary:disabled:hover { background: var(--accent-color); border-color: rgba(89,168,196,.5); }
     .panel-btn .fa-arrow-up-right-from-square { font-size: .72rem; opacity: .8; }
 
-    /* Tarjeta del plan, centrada: un bloque por plan (Marketing y Web) */
-    .plan-card { text-align: center; }
-    .plan-bloque + .plan-bloque { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--glass-border); }
-    .plan-grupo { display: block; margin-bottom: 6px; font-size: .68rem; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #59a8c4; }
-    .plan-fechas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 26px; margin: -6px 0 20px; }
-    .plan-fechas div { display: flex; align-items: baseline; gap: 8px; }
-    .plan-fechas dt { font-size: .66rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text-secondary); }
-    .plan-fechas dd { margin: 0; color: var(--text-primary); font-size: .86rem; }
-    .plan-card .plan-head { flex-direction: column; justify-content: center; gap: 12px; }
-    .plan-card .mods-toggle { display: inline-flex; width: auto; }
-    .plan-card .mods-chev { margin-left: 4px; }
-    .plan-card .mods-grid { display: flex; flex-wrap: wrap; justify-content: center; text-align: left; }
-    .plan-card .mods-grid[hidden] { display: none; }
-    .plan-card .mod-card { flex: 0 1 260px; }
-    .plan-card .panel-actions { justify-content: center; }
-    @media (max-width: 600px) { .plan-card .mod-card { flex-basis: 100%; } }
-
-    /* Acceso al CRM, centrado */
-    .crm-card { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-    .crm-ico {
-        width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 1.25rem; color: #59a8c4;
-        border: 1px solid rgba(89,168,196,.4); background: rgba(89,168,196,.1);
+    /* Tus planes: una tarjeta por plan (precio a la derecha), el CRM y las acciones */
+    .planes { margin-bottom: 34px; }
+    .planes-t { margin: 0; font-family: var(--font-heading); font-size: clamp(1.5rem, 3vw, 1.9rem); font-weight: 800; letter-spacing: 0; color: var(--text-primary); }
+    .planes-sub { margin: 2px 0 0; color: var(--text-secondary); font-size: .85rem; }
+    .planes-sub strong { color: var(--text-primary); font-weight: 700; }
+    .planes-lista { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+    .pl-item { padding: 20px 24px; border-radius: 16px; border: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.035); }
+    .pl-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "info lado"; align-items: center; gap: 6px 24px; }
+    .pl-fila--plan { grid-template-areas: "info lado" "ver lado"; }
+    .pl-info { grid-area: info; min-width: 0; }
+    .pl-lado { grid-area: lado; }
+    .pl-nombre { margin: 0 0 6px; font-family: var(--font-heading); font-size: 1.3rem; font-weight: 800; letter-spacing: 0; color: var(--text-primary); overflow-wrap: anywhere; }
+    .pl-estado { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; color: var(--text-secondary); font-size: .78rem; }
+    .pl-punto { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: #8a8f98; }
+    .pl-estado--activo .pl-punto { background: #7fd8a4; box-shadow: 0 0 0 3px rgba(127,216,164,.16); }
+    .pl-estado--pausado .pl-punto { background: #ffce7a; }
+    .pl-estado--cancelado .pl-punto { background: #ff9c92; }
+    .pl-inicio { opacity: .75; }
+    .pl-ver {
+        grid-area: ver; justify-self: start; display: inline-flex; align-items: center; gap: 6px;
+        margin-top: 6px; padding: 6px 0; border: 0; background: none; cursor: pointer;
+        color: #59a8c4; font-family: var(--font-body); font-size: .76rem; font-weight: 700;
     }
-    .crm-txt { max-width: 560px; }
-    .crm-txt h3 {
-        font-family: var(--font-heading); font-size: 1.3rem; text-transform: uppercase; letter-spacing: 1px;
-        color: var(--text-primary); margin: 0 0 6px;
+    .pl-ver:hover { color: #9fd3e6; }
+    .pl-ver:hover .pl-ver-t { text-decoration: underline; text-underline-offset: 3px; }
+    .pl-ver:focus-visible { outline: 2px solid #59a8c4; outline-offset: 3px; border-radius: 4px; }
+    .pl-ver-s { font-size: .95rem; line-height: 1; }
+    .pl-precio { text-align: right; }
+    .pl-monto { margin: 0; font-family: var(--font-heading); line-height: 1.1; white-space: nowrap; color: var(--text-primary); }
+    .pl-monto strong { font-size: 1.75rem; font-weight: 800; }
+    .pl-monto span { margin-left: 2px; font-family: var(--font-body); font-size: .74rem; font-weight: 600; color: var(--text-secondary); }
+    .pl-nota { margin: 4px 0 0; color: var(--text-secondary); font-size: .7rem; }
+    .pl-mods {
+        list-style: none; margin: 16px 0 0; padding: 16px 0 0; border-top: 1px solid rgba(255,255,255,.07);
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 24px;
     }
-    .crm-txt p { color: var(--text-secondary); font-size: .9rem; line-height: 1.6; margin: 0; }
-    .crm-act { margin-top: 6px; }
-
-    /* Plan y CRM lado a lado, del mismo alto (en pantallas angostas, uno debajo del otro) */
-    .panel-duo { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 22px; align-items: stretch; margin-bottom: 22px; }
-    .panel-duo > .panel-card { margin-bottom: 0; }
-    .panel-duo > .plan-card, .panel-duo > .empty-state { display: flex; flex-direction: column; justify-content: center; }
-    .panel-duo > .crm-card { justify-content: center; padding-left: 26px; padding-right: 26px; }
-    .panel-duo .crm-txt h3 { font-size: 1.15rem; }
-    .panel-duo .crm-txt p { font-size: .86rem; }
-    .plan-card .panel-actions { gap: 10px; }
-    .plan-card .panel-actions .panel-btn { padding: 11px 18px; font-size: .78rem; }
-    .viewas-note.crm-nota { margin: 12px auto 0; max-width: 260px; color: #ffce7a; font-size: .78rem; line-height: 1.5; }
-    @media (max-width: 980px) { .panel-duo { grid-template-columns: 1fr; } }
+    .pl-mods[hidden] { display: none; }
+    .pl-mods li { display: flex; align-items: flex-start; gap: 10px; color: var(--text-secondary); font-size: .84rem; line-height: 1.45; }
+    .pl-mods i { flex-shrink: 0; margin-top: 4px; font-size: .74rem; color: #7fd8a4; }
+    .pl-desc { margin: 0; color: var(--text-secondary); font-size: .8rem; line-height: 1.55; }
+    .pl-crm { background: rgba(89,168,196,.05); border-color: rgba(89,168,196,.14); }
+    .pl-lado .panel-btn { padding: 11px 20px; font-size: .76rem; text-transform: none; letter-spacing: .2px; white-space: nowrap; }
+    .viewas-note.crm-nota { margin: 12px 0 0; color: #ffce7a; font-size: .78rem; line-height: 1.5; }
+    /* Acciones de la cuenta, en una barra como la de las pestañas */
+    .pl-acc {
+        display: flex; flex-wrap: wrap; justify-content: center; gap: 4px;
+        width: fit-content; max-width: 100%; margin: 18px auto 0; padding: 5px;
+        border: 1px solid var(--glass-border); border-radius: 50px; background: rgba(255,255,255,.03);
+    }
+    .pl-acc a {
+        display: inline-flex; align-items: center; justify-content: center; padding: 10px 20px; border-radius: 50px;
+        border: 1px solid transparent; color: var(--text-primary); text-decoration: none;
+        font-size: .78rem; font-weight: 600; white-space: nowrap;
+        transition: background-color .2s ease, border-color .2s ease;
+    }
+    .pl-acc a:hover { background: rgba(255,255,255,.06); }
+    .pl-acc a:focus-visible { outline: 2px solid #59a8c4; outline-offset: 2px; }
+    .pl-acc .pl-acc-wa { color: #7fd8a4; background: rgba(37,211,102,.12); border-color: rgba(37,211,102,.24); }
+    .pl-acc .pl-acc-wa:hover { background: rgba(37,211,102,.2); }
+    @media (max-width: 600px) {
+        .pl-item { padding: 18px; }
+        .pl-fila, .pl-fila--plan { grid-template-columns: minmax(0, 1fr); grid-template-areas: "info" "lado"; gap: 12px; }
+        .pl-fila--plan { grid-template-areas: "info" "lado" "ver"; }
+        .pl-precio { text-align: left; }
+        .pl-ver { margin-top: -4px; min-height: 36px; }
+        .pl-acc { width: 100%; flex-direction: column; border-radius: 22px; }
+    }
     .panel-btn.wa { background: linear-gradient(135deg, #1eae54, #25d366); border-color: transparent; color: #fff; }
 
     .empty-state { text-align: center; padding: 40px 20px; }
@@ -449,22 +445,22 @@
 
         var WA = 'https://wa.link/9k84s7';
 
-        /* Catálogo de planes (debe coincidir con /paginas/planes/) */
+        /* Catálogo de planes (debe coincidir con /paginas/planes/): mes = lo que se
+           paga al mes en USD; nota = el setup de la web o el presupuesto de pauta. */
         var PLANS = {
-            webs_inicial:     { grupo: 'Webs', nombre: 'Webs Inicial', precio: '$1,000 setup + $97/mes',
+            webs_inicial:     { grupo: 'Webs', nombre: 'Webs Inicial', mes: 97, nota: 'Setup de $1,000',
                 features: ['Sitio de 3 páginas', 'Escritorio y móvil', 'SEO on-page', 'Formulario de contacto', 'Automatizaciones de email', '1 edición/mes'] },
-            webs_crecimiento: { grupo: 'Webs', nombre: 'Webs Crecimiento', precio: '$1,800 setup + $150/mes',
+            webs_crecimiento: { grupo: 'Webs', nombre: 'Webs Crecimiento', mes: 150, nota: 'Setup de $1,800',
                 features: ['Sitio de 5 páginas', 'Todo lo de Webs Inicial', 'Sistema de agendamiento', 'Procesamiento de pagos', 'Reseñas de Google (automatización)', '3 ediciones/mes'] },
-            webs_elite:       { grupo: 'Webs', nombre: 'Webs Elite', precio: '$3,000 setup + $555/mes',
+            webs_elite:       { grupo: 'Webs', nombre: 'Webs Elite', mes: 555, nota: 'Setup de $3,000',
                 features: ['Sitio de 10+ páginas', 'Todo lo de Webs Crecimiento', 'Gestión de SEO continua', 'Chatbot con IA', 'CRM personalizado', '5 ediciones/mes'] },
-            mkt_inicial:      { grupo: 'Marketing', nombre: 'Marketing Inicial', precio: '$600/mes · Presupuesto desde $400/mes',
+            mkt_inicial:      { grupo: 'Marketing', nombre: 'Marketing Inicial', mes: 600, nota: 'Presupuesto desde $400/mes',
                 features: ['Campañas en Meta Ads', 'Segmentación y remarketing', 'Creativos publicitarios', 'Optimización de CPL, CTR y CPA', 'Reporte mensual de resultados'] },
-            mkt_crecimiento:  { grupo: 'Marketing', nombre: 'Marketing Crecimiento', precio: '$900/mes · Presupuesto desde $500/mes',
+            mkt_crecimiento:  { grupo: 'Marketing', nombre: 'Marketing Crecimiento', mes: 900, nota: 'Presupuesto desde $500/mes',
                 features: ['Todo lo de Marketing Inicial', 'Google Ads (búsqueda y display)', 'A/B testing de creativos y copies', 'Estrategia de contenido', 'Trazabilidad de leads', 'Reporte quincenal'] },
-            mkt_elite:        { grupo: 'Marketing', nombre: 'Marketing Elite', precio: '$1,500/mes · Presupuesto desde $800/mes',
+            mkt_elite:        { grupo: 'Marketing', nombre: 'Marketing Elite', mes: 1500, nota: 'Presupuesto desde $800/mes',
                 features: ['Todo lo de Marketing Crecimiento', 'Embudos y landing pages de conversión', 'Automatizaciones de seguimiento (email + WhatsApp)', 'Dashboard de resultados en tiempo real', 'Reunión estratégica mensual', 'Soporte prioritario'] }
         };
-        var STATUS_LABEL = { sin_plan: 'Sin plan', activo: 'Activo', pausado: 'Pausado', cancelado: 'Cancelado' };
         var ROLE_LABEL = { pendiente: 'Pendiente', empresa: 'Empresa', empleado: 'Empleado', superadmin: 'Superadmin' };
 
         var loading = document.getElementById('panel-loading');
@@ -556,23 +552,24 @@
         function crmCard(p) {
             var boton, texto;
             if (window.MotorAuth.canUseCrm(p)) {
-                texto = 'Atiende tus chats, leads y seguimientos en un solo lugar. Entras con esta misma cuenta.';
+                texto = 'Tus chats, leads y seguimientos en un solo lugar. Entras con esta misma cuenta.';
                 // En la vista previa se ve igual que para el cliente; al pulsarlo solo avisa.
                 boton = PREVIEW
-                    ? '<button type="button" class="panel-btn primary" id="crm-previa">Abrir CRM <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></button>'
-                    : '<a class="panel-btn primary" href="/paginas/crm/" target="_blank" rel="noopener">Abrir CRM <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>';
+                    ? '<button type="button" class="panel-btn primary" id="crm-previa">Abrir CRM</button>'
+                    : '<a class="panel-btn primary" href="/paginas/crm/" target="_blank" rel="noopener" aria-label="Abrir CRM (se abre en otra pestaña)">Abrir CRM</a>';
             } else if (window.MotorAuth.hasCrmPlan(p)) {
                 texto = 'Tu plan incluye el CRM. Podrás entrar cuando tu suscripción esté activa.';
-                boton = '<a class="panel-btn wa" href="' + WA + '" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Hablar con Motor</a>';
+                boton = '<a class="panel-btn wa" href="' + WA + '" target="_blank" rel="noopener"><i class="fab fa-whatsapp" aria-hidden="true"></i> Hablar con Motor</a>';
             } else {
-                texto = 'Atiende tus chats, leads y seguimientos en un solo lugar. Disponible en los planes Elite.';
-                boton = '<a class="panel-btn" href="/paginas/planes/"><i class="fas fa-layer-group"></i> Ver planes</a>';
+                texto = 'Tus chats, leads y seguimientos en un solo lugar. Disponible en los planes Elite.';
+                boton = '<a class="panel-btn" href="/paginas/planes/">Ver planes</a>';
             }
-            return '<div class="panel-card crm-card" id="crm-card">' +
-                '<span class="crm-ico" aria-hidden="true"><i class="fas fa-comments"></i></span>' +
-                '<div class="crm-txt"><h3>CRM</h3><p>' + texto + '</p></div>' +
-                '<div class="crm-act">' + boton + '</div>' +
-            '</div>';
+            return '<article class="pl-item pl-crm" id="crm-card" aria-labelledby="crm-t">' +
+                '<div class="pl-fila">' +
+                    '<div class="pl-info"><h3 class="pl-nombre" id="crm-t">CRM</h3><p class="pl-desc">' + texto + '</p></div>' +
+                    '<div class="pl-lado">' + boton + '</div>' +
+                '</div>' +
+            '</article>';
         }
 
         // '2026-12-03' → '3 de diciembre de 2026' (fecha sin hora: no se corre
@@ -582,30 +579,50 @@
             var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || '');
             return m && MESES_ES[+m[2] - 1] ? (+m[3]) + ' de ' + MESES_ES[+m[2] - 1] + ' de ' + m[1] : '';
         }
+        function dinero(n) { return '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
-        // Un bloque por plan (Marketing y Web): nombre, precio, estado, fechas y
-        // lo que incluye (contraído por defecto).
+        // «2 activos, $2,055 al mes»: lo que suman al mes los planes activos
+        // (sin el setup de la web ni el presupuesto de la pauta).
+        function resumenPlanes(planes) {
+            var activos = planes.filter(function (x) { return x.status === 'activo'; });
+            if (!activos.length) return planes.length === 1 ? 'Tu plan no está activo por ahora.' : 'Tus planes no están activos por ahora.';
+            var total = activos.reduce(function (n, x) { return n + PLANS[x.plan].mes; }, 0);
+            return activos.length + (activos.length === 1 ? ' activo' : ' activos') + ', <strong>' + dinero(total) + ' al mes</strong>';
+        }
+
+        // «Activo desde el 30 de diciembre de 2026» (la activación). Si el plan
+        // empezó otro día, o aún no está activo, también «Inició el …».
+        function estadoPlan(x) {
+            var ini = fechaDia(x.inicio), act = fechaDia(x.activacion);
+            var txt = x.status === 'activo' ? ((act || ini) ? 'Activo desde el ' + (act || ini) : 'Activo')
+                : x.status === 'pausado' ? 'Pausado'
+                : x.status === 'cancelado' ? 'Cancelado'
+                : 'Aún sin activar';
+            var extra = ini && !(x.status === 'activo' && (!act || act === ini)) ? 'Inició el ' + ini : '';
+            return '<p class="pl-estado pl-estado--' + esc(x.status) + '"><span class="pl-punto" aria-hidden="true"></span>' +
+                '<span>' + esc(txt) + '</span>' + (extra ? '<span class="pl-inicio">· ' + esc(extra) + '</span>' : '') + '</p>';
+        }
+
+        // Un plan (Marketing o Web): nombre, estado, precio y lo que incluye
+        // (contraído por defecto).
         function planBloque(x) {
             var plan = PLANS[x.plan];
-            var mods = plan.features.map(function (f) {
-                return '<div class="mod-card"><i class="fas fa-circle-check"></i><span>' + esc(f) + '</span></div>';
-            }).join('');
-            var fechas = [['Inicio', fechaDia(x.inicio)], ['Activación', fechaDia(x.activacion)]].filter(function (f) { return f[1]; });
-            return '<section class="plan-bloque" aria-label="Plan de ' + esc(plan.grupo) + '">' +
-                '<div class="plan-head">' +
-                    '<div><span class="plan-grupo">' + esc(plan.grupo) + '</span><h3>' + esc(plan.nombre) + '</h3><span class="plan-precio">' + esc(plan.precio) + '</span></div>' +
-                    '<span class="chip chip-' + esc(x.status) + '">' + esc(STATUS_LABEL[x.status] || x.status) + '</span>' +
+            var ver = 'Ver las ' + plan.features.length + ' cosas que incluye';
+            return '<article class="pl-item" aria-labelledby="pl-t-' + x.grupo + '">' +
+                '<div class="pl-fila pl-fila--plan">' +
+                    '<div class="pl-info"><h3 class="pl-nombre" id="pl-t-' + x.grupo + '">' + esc(plan.nombre) + '</h3>' + estadoPlan(x) + '</div>' +
+                    '<div class="pl-lado pl-precio">' +
+                        '<p class="pl-monto"><strong>' + dinero(plan.mes) + '</strong><span>/mes</span></p>' +
+                        '<p class="pl-nota">' + esc(plan.nota) + '</p>' +
+                    '</div>' +
+                    '<button type="button" class="pl-ver" id="mods-toggle-' + x.grupo + '" aria-expanded="false" aria-controls="plan-mods-' + x.grupo + '" data-ver="' + ver + '" data-ocultar="Ocultar lo que incluye">' +
+                        '<span class="pl-ver-t">' + ver + '</span><span class="pl-ver-s" aria-hidden="true">+</span>' +
+                    '</button>' +
                 '</div>' +
-                (fechas.length ? '<dl class="plan-fechas">' + fechas.map(function (f) {
-                    return '<div><dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd></div>';
-                }).join('') + '</dl>' : '') +
-                '<button type="button" class="mods-toggle" id="mods-toggle-' + x.grupo + '" aria-expanded="false" aria-controls="plan-mods-' + x.grupo + '">' +
-                    '<i class="fas fa-list-check" aria-hidden="true"></i><span>Lo que incluye tu plan</span>' +
-                    '<span class="mods-n">' + plan.features.length + '</span>' +
-                    '<i class="fas fa-chevron-down mods-chev" aria-hidden="true"></i>' +
-                '</button>' +
-                '<div class="mods-grid" id="plan-mods-' + x.grupo + '" hidden>' + mods + '</div>' +
-            '</section>';
+                '<ul class="pl-mods" id="plan-mods-' + x.grupo + '" hidden>' + plan.features.map(function (f) {
+                    return '<li><i class="fas fa-check" aria-hidden="true"></i><span>' + esc(f) + '</span></li>';
+                }).join('') + '</ul>' +
+            '</article>';
         }
 
         function renderEmpresa(p) {
@@ -614,30 +631,23 @@
                 '<h1 class="panel-title">Hola, ' + firstName(p) + '</h1>' +
                 '<p class="panel-sub">Este es el estado de tu cuenta con Motor Advertising.</p>';
 
-            html += '<div class="panel-duo">';
-            if (planes.length) {
-                html +=
-                    '<div class="panel-card plan-card">' +
-                        planes.map(planBloque).join('') +
-                        '<div class="panel-actions">' +
-                            '<a class="panel-btn wa" href="' + WA + '" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Soporte</a>' +
-                            '<a class="panel-btn" href="/paginas/planes/"><i class="fas fa-layer-group"></i> Cambiar de plan</a>' +
-                            '<a class="panel-btn" href="/#contacto"><i class="fas fa-calendar-check"></i> Agendar una cita</a>' +
-                        '</div>' +
-                    '</div>';
-            } else {
-                html +=
-                    '<div class="panel-card empty-state">' +
-                        '<i class="fas fa-rocket"></i>' +
-                        '<h3>Aún no tienes un plan activo</h3>' +
-                        '<p>Explora nuestros planes de Webs y Marketing. Cuando actives uno, aquí verás tu dashboard con todo lo incluido.</p>' +
-                        '<div class="panel-actions">' +
-                            '<a class="panel-btn primary" href="/paginas/planes/"><i class="fas fa-layer-group"></i> Ver planes</a>' +
-                            '<a class="panel-btn wa" href="' + WA + '" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Hablar con Motor</a>' +
-                        '</div>' +
-                    '</div>';
-            }
-            html += crmCard(p) + '</div>';
+            var vacio = '<article class="pl-item pl-vacio">' +
+                '<div class="pl-fila">' +
+                    '<div class="pl-info"><h3 class="pl-nombre">Aún no tienes un plan activo</h3>' +
+                        '<p class="pl-desc">Explora nuestros planes de Webs y Marketing. Cuando actives uno, aquí verás su estado y todo lo que incluye.</p></div>' +
+                    '<div class="pl-lado"><a class="panel-btn primary" href="/paginas/planes/">Ver planes</a></div>' +
+                '</div>' +
+            '</article>';
+            html += '<section class="planes" aria-labelledby="planes-t">' +
+                '<h2 class="planes-t" id="planes-t">' + (planes.length === 1 ? 'Tu plan' : 'Tus planes') + '</h2>' +
+                (planes.length ? '<p class="planes-sub">' + resumenPlanes(planes) + '</p>' : '') +
+                '<div class="planes-lista">' + (planes.length ? planes.map(planBloque).join('') : vacio) + crmCard(p) + '</div>' +
+                '<nav class="pl-acc" aria-label="Ayuda con tu cuenta">' +
+                    '<a class="pl-acc-wa" href="' + WA + '" target="_blank" rel="noopener">Soporte por WhatsApp</a>' +
+                    '<a href="/#contacto">Agendar una cita</a>' +
+                    (planes.length ? '<a href="/paginas/planes/">Cambiar de plan</a>' : '') +
+                '</nav>' +
+            '</section>';
             // Pestañas de la pauta: Estrategia (con las recomendaciones al final) e
             // Informes. A un cliente sin plan de Marketing solo se le muestran
             // cuando ya hay algo publicado para él (ver mostrarPauta).
@@ -667,7 +677,7 @@
                 nota.className = 'viewas-note crm-nota';
                 nota.setAttribute('role', 'status');
                 nota.textContent = 'Vista previa: solo el cliente entra a su CRM, con su cuenta.';
-                crmPrevia.parentNode.appendChild(nota);
+                document.getElementById('crm-card').appendChild(nota);
             });
             bindMods();
             bindTabs();
@@ -678,10 +688,12 @@
 
         // Lo que incluye cada plan: empieza contraído y se abre con su botón.
         function bindMods() {
-            document.querySelectorAll('.mods-toggle').forEach(function (b) {
+            document.querySelectorAll('.pl-ver').forEach(function (b) {
                 b.addEventListener('click', function () {
                     var abrir = b.getAttribute('aria-expanded') !== 'true';
                     b.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+                    b.querySelector('.pl-ver-t').textContent = b.getAttribute(abrir ? 'data-ocultar' : 'data-ver');
+                    b.querySelector('.pl-ver-s').textContent = abrir ? '−' : '+';
                     document.getElementById(b.getAttribute('aria-controls')).hidden = !abrir;
                 });
             });
