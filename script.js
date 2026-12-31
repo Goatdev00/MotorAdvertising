@@ -537,20 +537,21 @@ if (document.getElementById('profesional-contact-form')) {
         },
         {
           id: 1,
-          slug: 'luxury-real-estate',
-          title: "LUXURY REAL ESTATE",
-          category: "BIENES RAÍCES",
-          category_en: "REAL ESTATE",
-          year: "2024",
-          description: "Portal inmobiliario premium diseñado para captar inversionistas de alto nivel y leads internacionales. Enfoque en visuales de gran formato.",
-          description_en: "Premium real estate portal designed to capture high-level investors and international leads. Focused on large-format visuals.",
-          platform: "WordPress / UI Custom",
-          objective: "Leads de alto valor",
-          objective_en: "High-value leads",
-          features: ["CRM", "Multilingüe"],
-          image: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80&w=1000",
-          tags: ["SEO", "Leads"],
-          url: "https://luxury-real-estate.example.com"
+          slug: 'the-quinn-co',
+          title: "THE QUINN CO",
+          category: "ECOMMERCE",
+          year: "2026",
+          description: "Tienda online para un cereal de quinoa sabor a chocolate: packs y combos con carrito de compras, pedidos que llegan directo a WhatsApp, historia de la marca, eventos y preguntas frecuentes.",
+          description_en: "Online store for a chocolate-flavored quinoa cereal: packs and bundles with a shopping cart, orders that go straight to WhatsApp, the brand story, events and FAQs.",
+          platform: "Astro / UI Custom",
+          objective: "Ventas por WhatsApp",
+          objective_en: "WhatsApp sales",
+          features: ["Carrito", "WhatsApp"],
+          features_en: ["Cart", "WhatsApp"],
+          image: "/assets/quinnco_mockup.jpg",
+          tags: ["Tienda", "WhatsApp"],
+          tags_en: ["Store", "WhatsApp"],
+          url: "https://thequinnco.co/"
         },
         {
           id: 2,
@@ -648,6 +649,7 @@ if (document.getElementById('profesional-contact-form')) {
                 }
             }, 300);
         }
+        if (mainImg) mainImg.alt = p.title;
         if (mainTitle) mainTitle.textContent = p.title;
         if (mainDesc) mainDesc.textContent = loc(p, 'description');
         if (mainCat) mainCat.textContent = loc(p, 'category');
