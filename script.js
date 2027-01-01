@@ -549,6 +549,7 @@ if (document.getElementById('profesional-contact-form')) {
           features: ["Carrito", "WhatsApp"],
           features_en: ["Cart", "WhatsApp"],
           image: "/assets/quinnco_mockup.jpg",
+          video: "https://res.cloudinary.com/dhw9jix2n/video/upload/v1798766258/quinnco_rl5ird.mp4",
           tags: ["Tienda", "WhatsApp"],
           tags_en: ["Store", "WhatsApp"],
           url: "https://thequinnco.co/"
